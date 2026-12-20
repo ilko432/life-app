@@ -349,6 +349,16 @@ function todoRow(t){
   ${t.due?`<div class="meta" style="${!t.done&&k<=0?'color:#e0574f':''}">${k<0?'überfällig seit '+fmt(parse(t.due)):k===0?'heute':k===1?'morgen':'bis '+fmt(parse(t.due))}</div>`:''}</div></div>`;
 }
 const todoSort=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.created_at.localeCompare(b.created_at);
+function reviewCards(){
+  const t=ymd(today()),l=D.goal_steps.filter(x=>x.due&&x.due<t&&pct(x)<100&&!x.reviewed);
+  return l.map(x=>{const g=byId('goals',x.goal_id);
+    return `<div class="card" style="border-color:rgba(179,38,30,.6)"><div class="rowx"><h3>${esc(x.title)}</h3><span class="pill hot">Frist abgelaufen</span></div>
+    <div class="meta">${g?'Zwischenziel von „'+esc(g.title)+'“ · ':''}fällig am ${esc(fmt(parse(x.due)))}</div>
+    <p style="margin:10px 0 0">Wie viel hast du erreicht?</p>
+    <div class="btns"><button type="button" class="p" data-act="revFull" data-id="${esc(x.id)}">Ganz geschafft</button>
+    <button type="button" data-act="revPart" data-id="${esc(x.id)}">Teilweise / gar nicht</button>
+    <button type="button" data-act="revMove" data-id="${esc(x.id)}">Neues Datum</button></div></div>`}).join('');
+}
 function goalCard(g){
   const done=g.progress>=100,k=g.deadline?diff(today(),parse(g.deadline)):null;
   const pill=done?'<span class="pill hot">Erreicht</span>':k===null?'':`<span class="pill${k<=7?' hot':''}">${k<0?'überfällig':k===0?'heute fällig':'noch '+k+(k===1?' Tag':' Tage')}</span>`;
@@ -371,7 +381,7 @@ const V={
   const soon=D.events.map(e=>[e,diff(t,nextOcc(e))]).filter(([e,k])=>k>=0&&k<=14).sort((a,b)=>a[1]-b[1]);
   const due=D.courses.filter(isDue);
   const open=D.habits.filter(h=>!doneOn(h.id,ymd(t))).length;
-  return pushBanner()+sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
+  return pushBanner()+reviewCards()+sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
    +(()=>{const l=D.todos.filter(t=>!t.done&&t.due&&t.due<=ymd(today())).sort(todoSort);return l.length?sec('Heute zu erledigen')+`<div class="card">${l.map(todoRow).join('')}</div>`:''})()
    +(D.goals.some(g=>g.progress<100)?sec('Deine Ziele')+D.goals.filter(g=>g.progress<100).sort(goalSort).slice(0,3).map(goalCard).join(''):'');
  },
@@ -503,6 +513,9 @@ const A={
  clearDone:async()=>{const ids=D.todos.filter(t=>t.done).map(t=>t.id);const {error}=await sb.from('todos').delete().in('id',ids);if(error)toast('Hat nicht geklappt: '+error.message);await load()},
  newSub:id=>{const f=subFields(id,null);form('Neues Zwischenziel',f,{},r=>subOk(r,f)&&save('goal_steps',{...r,goal_id:id}))},
  editSub:id=>{const x=byId('goal_steps',id),f=[...subFields(x.goal_id,id),...F.subPct];form('Zwischenziel bearbeiten',f,{...x,percent:pct(x)},r=>subOk(r,f)&&save('goal_steps',{...r,done:r.percent>=100},id),()=>del('goal_steps',id))},
+ revFull:async id=>{if(await save('goal_steps',{percent:100,done:true,reviewed:true},id))toast('Zwischenziel geschafft. Stark!')},
+ revPart:id=>{const x=byId('goal_steps',id);form(x.title,F.subPct,{percent:pct(x)},async r=>{const ok=await save('goal_steps',{percent:r.percent,done:r.percent>=100,reviewed:true},id);if(ok)toast(r.percent?'Gespeichert. Jeder Schritt zählt.':'Gespeichert. Nächstes Mal klappt es.');return ok})},
+ revMove:id=>A.editSub(id),
  subToggle:async id=>{const x=byId('goal_steps',id),v=pct(x)>=100?0:100;if(await save('goal_steps',{percent:v,done:v===100},id)&&v===100)toast('Zwischenziel geschafft. Stark!')},
  goalStep:id=>{const g=byId('goals',id);form(g.title,F.step,g,async r=>{const ok=await save('goals',r,id);if(ok&&r.progress>=100)toast('Ziel erreicht! Stark!');return ok})},
  enablePush:()=>enablePush(),
