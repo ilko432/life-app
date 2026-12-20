@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Life-App">
 <meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
 <title>Life-App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -213,8 +214,35 @@ $('#bUp').addEventListener('click',async()=>{
 $('#bOut').addEventListener('click',()=>sb.auth.signOut());
 sb.auth.onAuthStateChange((_e,s)=>{
   $('#login').classList.toggle('hide',!!s);$('#app').classList.toggle('hide',!s);
-  if(s)load();
+  if(s){load();checkPush().then(render)}
 });
+
+/* ---------- Mitteilungen ---------- */
+const VAPID='BFnHpqD8yHiMne6XaC1uUpMs_fj09Q_W5hPM07CTKCKJgG0SPEq-KqWwkH-i105npMMoGfF358_UFYz5blXljRc';
+let pushState='?';
+const pushOk=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function saveSub(sub){const j=sub.toJSON();const {error}=await sb.from('push_subscriptions').upsert({endpoint:j.endpoint,sub:j},{onConflict:'endpoint'});if(error)throw error}
+async function checkPush(){
+  if(!pushOk()){pushState='none';return}
+  try{const r=await navigator.serviceWorker.register('sw.js');const s=await r.pushManager.getSubscription();
+    pushState=s&&Notification.permission==='granted'?'on':'off';if(pushState==='on')saveSub(s).catch(()=>{})}catch{pushState='none'}
+}
+async function enablePush(){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){toast('Mitteilungen wurden nicht erlaubt. Das kannst du in den iPhone-Einstellungen unter Mitteilungen ändern.');return}
+    const r=await navigator.serviceWorker.ready;
+    const s=(await r.pushManager.getSubscription())||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    await saveSub(s);pushState='on';toast('Mitteilungen sind an.');render();
+  }catch(e){toast('Hat nicht geklappt: '+(e.message||e))}
+}
+function pushBanner(){
+  if(pushState==='on'||pushState==='?')return '';
+  const home=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  if(pushState==='none'||!home)return `<div class="card"><h3>Mitteilungen</h3><div class="meta">Öffne die App über das Symbol auf deinem Homebildschirm, dann kannst du hier Mitteilungen einschalten.</div></div>`;
+  return `<div class="card"><h3>Mitteilungen einschalten</h3><div class="meta">Dann erinnert dich die App an Geburtstage, Termine und Fristen deiner Ziele.</div><div class="btns"><button type="button" class="p" data-act="enablePush">Einschalten</button></div></div>`;
+}
 
 /* ---------- Daten ---------- */
 async function load(){
@@ -306,7 +334,7 @@ const V={
   const soon=D.events.map(e=>[e,diff(t,nextOcc(e))]).filter(([e,k])=>k>=0&&k<=14).sort((a,b)=>a[1]-b[1]);
   const due=D.courses.filter(isDue);
   const open=D.habits.filter(h=>!doneOn(h.id,ymd(t))).length;
-  return sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
+  return pushBanner()+sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
    +(D.goals.some(g=>g.progress<100)?sec('Deine Ziele')+D.goals.filter(g=>g.progress<100).sort(goalSort).slice(0,3).map(goalCard).join(''):'');
  },
  termine(){
@@ -411,6 +439,7 @@ const A={
  newGoal:()=>form('Neues Ziel',F.goal,{progress:0},r=>save('goals',r)),
  editGoal:id=>form('Ziel bearbeiten',F.goal,byId('goals',id),r=>save('goals',r,id),()=>del('goals',id)),
  goalStep:id=>{const g=byId('goals',id);form(g.title,F.step,g,async r=>{const ok=await save('goals',r,id);if(ok&&r.progress>=100)toast('Ziel erreicht! Stark!');return ok})},
+ enablePush:()=>enablePush(),
  newRes:()=>form('Neuer Link',F.res,{kind:'buch'},r=>save('resources',r)),
  editRes:id=>form('Link bearbeiten',F.res,byId('resources',id),r=>save('resources',r,id),()=>del('resources',id)),
  toggle:async(id,el)=>{const day=el.dataset.day,ex=D.habit_logs.find(l=>l.habit_id===id&&l.day===day);

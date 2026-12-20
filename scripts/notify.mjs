@@ -1,0 +1,49 @@
+// Schickt Mitteilungen für Geburtstage, Termine und Ziele. Läuft stündlich über GitHub Actions.
+import webpush from 'web-push';
+import { createClient } from '@supabase/supabase-js';
+
+const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY, { auth: { persistSession: false } });
+webpush.setVapidDetails('https://ilko432.github.io/life-app/', process.env.VAPID_PUBLIC, process.env.VAPID_PRIVATE);
+
+const TZ = 'Europe/Zurich', DIGEST_HOUR = 9, TEST = process.env.TEST === 'true';
+const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false })
+  .formatToParts(new Date()).map(x => [x.type, x.value]));
+const today = `${p.year}-${p.month}-${p.day}`, hour = Number(p.hour) % 24;
+const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const tomorrow = addDays(today, 1), in7 = addDays(today, 7);
+const on = (e, day) => e.yearly ? e.on_date.slice(5) === day.slice(5) : e.on_date === day;
+const age = e => { const y = Number(e.on_date.slice(0, 4)); return y > 1900 ? ` (wird ${Number(p.year) - y})` : ''; };
+
+const get = async t => { const { data, error } = await sb.from(t).select('*'); if (error) throw error; return data; };
+const [subs, events, goals] = await Promise.all([get('push_subscriptions'), get('events'), get('goals')]);
+
+function messagesFor(uid) {
+  const m = [];
+  if (TEST) m.push({ title: 'Life-App', body: 'Test: Mitteilungen funktionieren!', tag: 'test' });
+  const ev = events.filter(e => e.user_id === uid), gl = goals.filter(g => g.user_id === uid && g.progress < 100);
+  if (hour === DIGEST_HOUR) {
+    for (const e of ev.filter(e => on(e, today)))
+      m.push(e.kind === 'geburtstag'
+        ? { title: '🎂 Heute', body: `${e.title} hat Geburtstag${age(e)}`, tag: 'b' + e.id }
+        : { title: 'Heute', body: `${e.title}${e.at_time ? ' um ' + e.at_time.slice(0, 5) + ' Uhr' : ''}`, tag: 'e' + e.id });
+    for (const e of ev.filter(e => e.kind === 'geburtstag' && on(e, tomorrow)))
+      m.push({ title: 'Morgen', body: `${e.title} hat Geburtstag${age(e)}`, tag: 'bm' + e.id });
+    for (const g of gl.filter(g => g.deadline === in7 || g.deadline === today))
+      m.push({ title: 'Ziel', body: g.deadline === today ? `Heute ist die Frist für: ${g.title}` : `Noch 7 Tage für: ${g.title}`, tag: 'g' + g.id });
+  }
+  for (const e of ev.filter(e => e.at_time && on(e, today) && Number(e.at_time.slice(0, 2)) === hour + 1))
+    m.push({ title: 'In einer Stunde', body: `${e.title} um ${e.at_time.slice(0, 5)} Uhr`, tag: 'h' + e.id });
+  return m;
+}
+
+let sent = 0;
+for (const s of subs) {
+  for (const msg of messagesFor(s.user_id)) {
+    try { await webpush.sendNotification(s.sub, JSON.stringify(msg)); sent++; }
+    catch (err) {
+      if (err.statusCode === 404 || err.statusCode === 410) { await sb.from('push_subscriptions').delete().eq('id', s.id); break; }
+      console.error('Fehler beim Senden:', err.statusCode, err.body);
+    }
+  }
+}
+console.log(`${today} ${hour} Uhr: ${sent} Mitteilung(en) an ${subs.length} Gerät(e).`);

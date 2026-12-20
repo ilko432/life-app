@@ -1,0 +1,28 @@
+name: Mitteilungen
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: 'Test-Mitteilung senden'
+        type: boolean
+        default: true
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+        working-directory: scripts
+      - run: node notify.mjs
+        working-directory: scripts
+        env:
+          SUPABASE_URL: https://kkqgutvdgehflirphebi.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PUBLIC: BFnHpqD8yHiMne6XaC1uUpMs_fj09Q_W5hPM07CTKCKJgG0SPEq-KqWwkH-i105npMMoGfF358_UFYz5blXljRc
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          TEST: ${{ inputs.test || false }}
