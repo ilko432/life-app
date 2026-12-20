@@ -6,10 +6,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Live-App">
+<meta name="apple-mobile-web-app-title" content="Life-App">
 <meta name="theme-color" content="#0f3d2e">
 <link rel="apple-touch-icon" href="icon.png">
-<title>Live-App</title>
+<title>Life-App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +39,7 @@ a{color:var(--acc)}
 #lMsg{min-height:1.5em;color:#ffd2c7}
 </style>
 <section id="login">
-  <h1>Live-App</h1>
+  <h1>Life-App</h1>
   <p>Termine, Gewohnheiten, Kurse, Projekte und Links an einem Ort.</p>
   <form id="lForm">
     <input id="lMail" type="email" autocomplete="email" placeholder="E-Mail" required>
@@ -272,12 +272,15 @@ const V={
  projekte(){
   return sec('Deine Projekte','newProject')+(D.projects.length?D.projects.map(p=>{
    const en=D.project_entries.filter(x=>x.project_id===p.id),last=en[en.length-1];
-   const bars=en.slice(-14).map(x=>`<i style="height:${x.level*10}%" title="${x.level}/10"></i>`).join('');
-   const hist=[...en].reverse().map(x=>`<li><b>${x.level}/10</b> · ${esc(new Date(x.created_at).toLocaleDateString('de-CH'))}${x.note?' – '+esc(x.note):''}</li>`).join('');
-   return `<div class="card"><div class="rowx"><h3>${esc(p.title)}</h3>${last?`<span class="pill">Stand ${last.level}/10</span>`:''}</div>
+   const bars=en.slice(-20).map(x=>`<i style="height:${Math.max(3,x.level)}%" title="Level ${x.level}"></i>`).join('');
+   const hist=[...en].reverse().map((x,i,a)=>{const prev=a[i+1],d=prev?x.level-prev.level:0;
+     return `<li><b>Level ${x.level}</b>${d?` <span style="color:${d>0?'var(--ok)':'#d23b1f'}">(${d>0?'+':''}${d})</span>`:''} · ${esc(new Date(x.created_at).toLocaleDateString('de-CH'))}${x.note?' – '+esc(x.note):''}</li>`}).join('');
+   const lvl=last?last.level:0;
+   return `<div class="card"><div class="rowx"><h3>${esc(p.title)}</h3><span class="pill${lvl>=100?' hot':''}">${last?`Level ${lvl} / 100`:'Noch kein Level'}</span></div>
+   <div class="bar"><i style="width:${lvl}%"></i></div>
    ${p.description?`<div class="meta">${esc(p.description)}</div>`:''}
    ${en.length?`<div class="lv">${bars}</div>`:'<p class="meta">Noch kein Stand eingetragen.</p>'}
-   <div class="btns"><button type="button" data-act="newEntry" data-id="${esc(p.id)}">Stand eintragen</button>
+   <div class="btns"><button type="button" data-act="newEntry" data-id="${esc(p.id)}">Wo stehe ich jetzt?</button>
    <button type="button" data-act="editProject" data-id="${esc(p.id)}">Bearbeiten</button></div>
    ${en.length?`<details><summary>Verlauf (${en.length})</summary><ul>${hist}</ul></details>`:''}</div>`}).join(''):'<p class="empty">Zum Beispiel: Spanisch lernen, Gitarre, Fitness. Trage regelmässig deinen Stand ein und sieh, wie du wächst.</p>');
  },
@@ -307,11 +310,13 @@ function form(title,fields,init,onSave,onDel){
   $('#fB').innerHTML=fields.map(f=>f.t==='check'
     ?`<label class="c"><input type="checkbox" name="${f.k}"> ${esc(f.l)}</label>`
     :`<label>${esc(f.l)}${f.t==='select'?`<select name="${f.k}">${f.o.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('')}</select>`
+      :f.t==='range'?`<div style="display:flex;align-items:center;gap:12px"><input name="${f.k}" type="range" ${f.a||''} style="flex:1;accent-color:var(--acc);min-height:44px" oninput="this.nextElementSibling.textContent=this.value"><output style="font:700 28px 'Inter Tight',sans-serif;color:var(--ink);min-width:2.2em;text-align:end"></output></div><span style="font-weight:400">1 = blutiger Anfänger · 50 = solide · 100 = Ziel erreicht</span>`
       :f.t==='area'?`<textarea name="${f.k}"></textarea>`:`<input name="${f.k}" type="${f.t||'text'}" ${f.a||''}>`}</label>`).join('');
   for(const f of fields){const el=$('#fB').querySelector(`[name="${f.k}"]`),v=init?.[f.k];
-    if(f.t==='check')el.checked=!!v;else if(v!=null)el.value=f.t==='time'?String(v).slice(0,5):v;}
+    if(f.t==='check')el.checked=!!v;else if(v!=null)el.value=f.t==='time'?String(v).slice(0,5):v;
+    if(f.t==='range')el.nextElementSibling.textContent=el.value;}
   fSave=async()=>{const row={};for(const f of fields){const el=$('#fB').querySelector(`[name="${f.k}"]`);
-    row[f.k]=f.t==='check'?el.checked:f.t==='number'?(el.value===''?null:Number(el.value)):(el.value.trim()||null)}
+    row[f.k]=f.t==='check'?el.checked:(f.t==='number'||f.t==='range')?(el.value===''?null:Number(el.value)):(el.value.trim()||null)}
     return onSave(row)};
   fDel=onDel;const db=$('#fDel');db.classList.toggle('hide',!onDel);db.textContent='Löschen';db.dataset.sure='';
   $('#dlg').showModal();
@@ -329,7 +334,7 @@ const F={
  course:[{k:'title',l:'Kurs',a:'required'},{k:'url',l:'Link zum Kurs',t:'url',a:'placeholder="https://…"'},
    {k:'progress',l:'Fortschritt in %',t:'number',a:'min="0" max="100" step="5"'},{k:'remind_days',l:'Erinnern alle … Tage',t:'number',a:'min="1" max="60" required'},{k:'note',l:'Notiz (z. B. wo du stehst)',t:'area'}],
  project:[{k:'title',l:'Projekt',a:'required'},{k:'description',l:'Worum geht es? Was ist dein Ziel?',t:'area'}],
- entry:[{k:'level',l:'Dein Stand von 1 bis 10',t:'number',a:'min="1" max="10" required'},{k:'note',l:'Was hat sich getan?',t:'area'}],
+ entry:[{k:'level',l:'Wie weit bist du deiner Einschätzung nach?',t:'range',a:'min="1" max="100" step="1"'},{k:'note',l:'Was hat sich getan?',t:'area'}],
  res:[{k:'title',l:'Titel',a:'required'},{k:'url',l:'Link',t:'url',a:'placeholder="https://…"'},{k:'kind',l:'Art',t:'select',o:[['buch','Buch'],['video','Video'],['artikel','Artikel'],['sonstiges','Sonstiges']]},
    {k:'helped',l:'Hat mir schon geholfen',t:'check'},{k:'note',l:'Warum ist es gut?',t:'area'}]
 };
@@ -344,7 +349,7 @@ const A={
  courseDone:async id=>{if(await save('courses',{last_done:ymd(today())},id))toast('Stark, weiter so!')},
  newProject:()=>form('Neues Projekt',F.project,{},r=>save('projects',r)),
  editProject:id=>form('Projekt bearbeiten',F.project,byId('projects',id),r=>save('projects',r,id),()=>del('projects',id)),
- newEntry:id=>{const en=D.project_entries.filter(x=>x.project_id===id);form('Stand eintragen',F.entry,{level:en.length?en[en.length-1].level:5},r=>save('project_entries',{...r,project_id:id}))},
+ newEntry:id=>{const en=D.project_entries.filter(x=>x.project_id===id);form('Wo stehst du jetzt?',F.entry,{level:en.length?en[en.length-1].level:1},r=>save('project_entries',{...r,project_id:id}))},
  newRes:()=>form('Neuer Link',F.res,{kind:'buch'},r=>save('resources',r)),
  editRes:id=>form('Link bearbeiten',F.res,byId('resources',id),r=>save('resources',r,id),()=>del('resources',id)),
  toggle:async(id,el)=>{const day=el.dataset.day,ex=D.habit_logs.find(l=>l.habit_id===id&&l.day===day);
