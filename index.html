@@ -573,9 +573,11 @@ function pracLists(){
     for(const el of $('#fB').querySelectorAll('.chips'))el.remove();
     const groups=[...new Set(D.practices.map(x=>x.area).filter(Boolean))].sort();
     const subs=[...new Set(D.practices.filter(x=>!fa.value.trim()||x.area===fa.value.trim()).map(x=>x.subarea).filter(Boolean))].sort();
-    fa.insertAdjacentHTML('afterend',chips(groups));fs.insertAdjacentHTML('afterend',chips(subs));
-    fa.parentNode.querySelector('.chips')?.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){fa.value=b.dataset.v;draw()}});
-    fs.parentNode.querySelector('.chips')?.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)fs.value=b.dataset.v});
+    const la=fa.closest('label'),ls=fs.closest('label');
+    la.insertAdjacentHTML('afterend',chips(groups));ls.insertAdjacentHTML('afterend',chips(subs));
+    const ca=la.nextElementSibling,cs=ls.nextElementSibling;
+    if(ca?.classList.contains('chips'))ca.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){fa.value=b.dataset.v;draw()}});
+    if(cs?.classList.contains('chips'))cs.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)fs.value=b.dataset.v});
   };
   fa.addEventListener('change',draw);draw();
 }
