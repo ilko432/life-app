@@ -19,10 +19,44 @@ const [subs, events, goals] = await Promise.all([get('push_subscriptions'), get(
 const steps = await get('goal_steps').catch(() => []);
 const todos = await get('todos').catch(() => []);
 
+// ---- Studie des Tages (PubMed, ohne Konto) ----
+const TOPICS = [
+  { key: 'ueberzeugen', label: 'Überzeugen', q: '(persuasion[tiab] OR "social influence"[tiab] OR "attitude change"[tiab])' },
+  { key: 'koerpersprache', label: 'Körpersprache', q: '("body language"[tiab] OR "nonverbal communication"[tiab] OR "nonverbal behavior"[tiab] OR "nonverbal behaviour"[tiab])' },
+  { key: 'umgangsformen', label: 'Umgangsformen', q: '(politeness[tiab] OR etiquette[tiab] OR "first impression"[tiab] OR "first impressions"[tiab] OR "social norms"[tiab])' },
+  { key: 'gesund_altern', label: 'Gesund altern', q: '("healthy aging"[tiab] OR "healthy ageing"[tiab] OR longevity[tiab] OR "biological age"[tiab] OR "biological aging"[tiab]) AND humans[mh]' }
+];
+const newStudy = {};
+async function pubmed(path) {
+  const r = await fetch('https://eutils.ncbi.nlm.nih.gov/entrez/eutils/' + path + '&tool=life-app');
+  if (!r.ok) throw new Error('PubMed ' + r.status);
+  return r.json();
+}
+async function studyOfTheDay() {
+  const dayNo = Math.floor(Date.parse(today + 'T00:00:00Z') / 864e5);
+  const topic = TOPICS[dayNo % TOPICS.length];
+  const ids = (await pubmed(`esearch.fcgi?db=pubmed&retmode=json&retmax=40&sort=relevance&datetype=pdat&reldate=120&term=${encodeURIComponent(topic.q + ' AND hasabstract')}`)).esearchresult.idlist;
+  if (!ids.length) return;
+  const { data: users } = await sb.auth.admin.listUsers();
+  for (const u of users.users) {
+    const { data: have } = await sb.from('studies').select('pmid').eq('user_id', u.id).in('pmid', ids);
+    const known = new Set((have || []).map(x => x.pmid));
+    const pick = ids.find(id => !known.has(id));
+    if (!pick) continue;
+    const sum = (await pubmed(`esummary.fcgi?db=pubmed&retmode=json&id=${pick}`)).result[pick];
+    const row = { user_id: u.id, pmid: pick, title: sum.title.replace(/<[^>]+>/g, ''), journal: sum.fulljournalname || sum.source, pubdate: sum.pubdate, topic: topic.label, url: `https://pubmed.ncbi.nlm.nih.gov/${pick}/` };
+    const { error } = await sb.from('studies').insert(row);
+    if (error) { console.error('Studie speichern:', error.message); continue; }
+    newStudy[u.id] = row;
+  }
+}
+if (hour === DIGEST_HOUR || TEST) { try { await studyOfTheDay(); } catch (e) { console.error('Studie des Tages:', e.message); } }
+
 function messagesFor(uid) {
   const m = [];
   if (TEST) m.push({ title: 'Life-App', body: 'Test: Mitteilungen funktionieren!', tag: 'test' });
   const ev = events.filter(e => e.user_id === uid), gl = goals.filter(g => g.user_id === uid && g.progress < 100);
+  if (newStudy[uid]) m.push({ title: 'Studie des Tages · ' + newStudy[uid].topic, body: newStudy[uid].title, tag: 'study' + today });
   if (hour === DIGEST_HOUR) {
     for (const e of ev.filter(e => on(e, today)))
       m.push(e.kind === 'geburtstag'

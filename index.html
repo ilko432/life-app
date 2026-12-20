@@ -205,7 +205,7 @@ const TABS=[['heute','Heute'],['todo','To-Do'],['ziele','Ziele'],['termine','Ter
 const TITLES={heute:'Heute',todo:'To-Do',ziele:'Ziele',termine:'Termine',gewohnheiten:'Gewohnheiten',kurse:'Kurse',projekte:'Projekte',links:'Wissen'};
 let tab='heute';try{tab=localStorage.getItem('tab')||'heute'}catch{}
 if(!['heute','todo','ziele','termine','projekte','links'].includes(tab))tab='heute';
-let D={events:[],habits:[],habit_logs:[],courses:[],projects:[],project_entries:[],resources:[],goals:[],goal_steps:[],todos:[],practices:[]};
+let D={events:[],habits:[],habit_logs:[],courses:[],projects:[],project_entries:[],resources:[],goals:[],goal_steps:[],todos:[],practices:[],studies:[]};
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),3500)}
 
@@ -266,6 +266,7 @@ async function load(){
     courses:sb.from('courses').select('*').order('created_at'),
     projects:sb.from('projects').select('*').order('created_at'),
     project_entries:sb.from('project_entries').select('*').order('created_at'),
+    studies:sb.from('studies').select('*').order('created_at',{ascending:false}).limit(60),
     practices:sb.from('practices').select('*').order('created_at'),
     todos:sb.from('todos').select('*').order('created_at'),
     goals:sb.from('goals').select('*').order('created_at'),
@@ -273,7 +274,7 @@ async function load(){
     resources:sb.from('resources').select('*').order('created_at',{ascending:false})
   };
   const keys=Object.keys(qs),res=await Promise.all(Object.values(qs));
-  for(let i=0;i<keys.length;i++){if(res[i].error&&(keys[i]==='goal_steps'||keys[i]==='todos'||keys[i]==='practices')){D[keys[i]]=[];continue}
+  for(let i=0;i<keys.length;i++){if(res[i].error&&(keys[i]==='goal_steps'||keys[i]==='todos'||keys[i]==='practices'||keys[i]==='studies')){D[keys[i]]=[];continue}
     if(res[i].error){toast('Laden fehlgeschlagen: '+res[i].error.message);return}D[keys[i]]=res[i].data}
   for(const g of D.goals){const st=D.goal_steps.filter(x=>x.goal_id===g.id);if(!st.length)continue;
     const avg=Math.round(st.reduce((a,x)=>a+pct(x),0)/st.length);
@@ -434,6 +435,13 @@ const QUOTES=[
  ['Ich kann nicht sagen, ob es besser wird, wenn es anders wird. Aber es muss anders werden, wenn es gut werden soll.','Georg Christoph Lichtenberg'],
  ['Das Leben kann nur rückwärts verstanden, aber muss vorwärts gelebt werden.','Søren Kierkegaard']
 ];
+function studyCard(x,small){
+  const u=safeUrl(x.url);
+  return `<div class="card"${ds(x.title,x.journal,x.topic)} style="${x.read?'opacity:.6':''}"><div class="rowx"><span class="pill">${esc(x.topic||'Studie')}</span>${x.read?'<span class="meta">gelesen</span>':''}</div>
+  <h3 style="margin-top:8px;font-size:17px;line-height:1.35">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}</h3>
+  <div class="meta">${esc(x.journal||'')}${x.pubdate?' · '+esc(x.pubdate):''}</div>
+  <div class="btns">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Lesen</a>`:''}<button type="button" data-act="studyRead" data-id="${esc(x.id)}">${x.read?'Doch ungelesen':'Gelesen'}</button>${small?'':`<button type="button" data-act="studyDel" data-id="${esc(x.id)}">Entfernen</button>`}</div></div>`;
+}
 function quoteHtml(){const d=today(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)+d.getFullYear();const [q,a]=QUOTES[n%QUOTES.length];
   return `<figure style="margin:8px 4px 4px;padding:0 0 0 14px;border-left:2px solid var(--red)"><blockquote style="margin:0;font:italic 600 17px/1.4 'Playfair Display',Georgia,serif;color:#d9d6ce">„${esc(q)}“</blockquote><figcaption class="meta" style="margin-top:4px;font-size:13px">${esc(a)}</figcaption></figure>`}
 /* ---------- Ansichten ---------- */
@@ -444,7 +452,8 @@ const V={
   const soon=D.events.map(e=>[e,diff(t,nextOcc(e))]).filter(([e,k])=>k>=0&&k<=14).sort((a,b)=>a[1]-b[1]);
   const due=D.courses.filter(isDue);
   const open=D.habits.filter(h=>!doneOn(h.id,ymd(t))).length;
-  return quoteHtml()+pushBanner()+reviewCards()+sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
+  const st=D.studies.find(x=>!x.read);
+  return quoteHtml()+pushBanner()+reviewCards()+(st?sec('Studie für dich')+studyCard(st,true):'')+sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
    +(()=>{const l=D.todos.filter(t=>!t.done&&t.due&&t.due<=ymd(today())).sort(todoSort);return l.length?sec('Heute zu erledigen')+`<div class="card">${l.map(todoRow).join('')}</div>`:''})()
    +(D.goals.some(g=>g.progress<100)?sec('Deine Ziele')+D.goals.filter(g=>g.progress<100).sort(goalSort).slice(0,3).map(goalCard).join(''):'');
  },
@@ -492,6 +501,7 @@ const V={
   let h=sec('Best Practices','newPrac')+(pr.length?groups.map(g=>{const gl=pr.filter(x=>(x.area||'')===g),subs=[...new Set(gl.map(x=>x.subarea||''))].sort((a,b)=>(!a)-(!b)||a.localeCompare(b));
     return `<details open style="margin-bottom:6px"><summary style="list-style:none;cursor:pointer;margin:14px 0 8px"><span style="font:italic 700 20px 'Playfair Display',Georgia,serif;color:var(--ink)">${esc(g||'Ohne Gruppe')}</span> <span class="meta">(${gl.length})</span></summary>`
      +subs.map(sb=>(sb?`<div class="meta" style="margin:10px 0 6px 4px;text-decoration:underline;text-underline-offset:3px">${esc(sb)}</div>`:'')+gl.filter(x=>(x.subarea||'')===sb).map(pcard).join('')).join('')+'</details>'}).join(''):'<p class="empty">Was hat bei dir funktioniert? Halte es hier fest, zum Beispiel: Handy nach 22 Uhr in die Küche, dann schlafe ich besser.</p>');
+  h+=sec('Studien')+(D.studies.length?D.studies.map(x=>studyCard(x,false)).join(''):'<p class="empty">Ab morgen früh kommt hier jeden Tag eine neue Studie zu deinen Themen dazu.</p>');
   h+=sec('Bücher & Videos','newRes');
   if(!D.resources.length)return h+'<p class="empty">Sammle hier, was dir hilft oder geholfen hat.</p>';
   for(const k in K){const l=D.resources.filter(r=>r.kind===k).sort(pinFirst);if(!l.length)continue;
@@ -619,6 +629,8 @@ const A={
  subToggle:async id=>{const x=byId('goal_steps',id),v=pct(x)>=100?0:100;if(await save('goal_steps',{percent:v,done:v===100},id)&&v===100)toast('Zwischenziel geschafft. Stark!')},
  goalStep:id=>{const g=byId('goals',id);form(g.title,F.step,g,async r=>{const ok=await save('goals',r,id);if(ok&&r.progress>=100)toast('Ziel erreicht! Stark!');return ok})},
  enablePush:()=>enablePush(),
+ studyRead:async id=>{const x=byId('studies',id);await save('studies',{read:!x.read},id)},
+ studyDel:id=>del('studies',id),
  newPrac:()=>{form('Neue Best Practice',F.prac,{},r=>save('practices',r));pracLists()},
  editPrac:id=>{form('Best Practice bearbeiten',F.prac,byId('practices',id),r=>save('practices',r,id),()=>del('practices',id));pracLists()},
  newRes:()=>form('Neuer Link',F.res,{kind:'buch'},r=>save('resources',r)),
