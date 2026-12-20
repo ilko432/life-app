@@ -17,6 +17,7 @@ const age = e => { const y = Number(e.on_date.slice(0, 4)); return y > 1900 ? ` 
 const get = async t => { const { data, error } = await sb.from(t).select('*'); if (error) throw error; return data; };
 const [subs, events, goals] = await Promise.all([get('push_subscriptions'), get('events'), get('goals')]);
 const steps = await get('goal_steps').catch(() => []);
+const todos = await get('todos').catch(() => []);
 
 function messagesFor(uid) {
   const m = [];
@@ -31,6 +32,8 @@ function messagesFor(uid) {
       m.push({ title: 'Morgen', body: `${e.title} hat Geburtstag${age(e)}`, tag: 'bm' + e.id });
     for (const g of gl.filter(g => g.deadline === in7 || g.deadline === today))
       m.push({ title: 'Ziel', body: g.deadline === today ? `Heute ist die Frist für: ${g.title}` : `Noch 7 Tage für: ${g.title}`, tag: 'g' + g.id });
+    const td = todos.filter(t => t.user_id === uid && !t.done && t.due && t.due <= today);
+    if (td.length) m.push({ title: 'To-Do heute', body: td.length === 1 ? td[0].title : `${td.length} Aufgaben: ` + td.slice(0, 3).map(t => t.title).join(', ') + (td.length > 3 ? ' …' : ''), tag: 'todo' + today });
     for (const x of steps.filter(x => x.user_id === uid && (x.percent ?? (x.done ? 100 : 0)) < 100 && (x.due === today || x.due === addDays(today, 3)))) {
       const g = goals.find(g => g.id === x.goal_id);
       m.push({ title: 'Zwischenziel', body: `${x.due === today ? 'Heute fällig' : 'In 3 Tagen fällig'}: ${x.title}${g ? ' (' + g.title + ')' : ''}`, tag: 's' + x.id });

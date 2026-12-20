@@ -61,8 +61,8 @@ header h1{font-size:36px}
 header small{color:#cfe3d9;font-size:15px}
 header button{background:rgba(255,255,255,.12);color:#fff;font-weight:500;min-height:38px;padding:0 12px;font-size:14px}
 main{max-width:720px;margin:0 auto;padding:16px}
-nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{background:none;border-radius:0;font-size:12px;font-weight:600;color:var(--mute);padding:6px 0;min-height:60px;display:grid;justify-items:center;gap:2px}
+nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;border-radius:0;font-size:11px;font-weight:600;color:var(--mute);padding:6px 0;min-height:60px;display:grid;justify-items:center;gap:2px}
 nav button svg{width:22px;height:22px}
 nav button[aria-current]{color:var(--acc)}
 .sec{margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -156,6 +156,7 @@ button.p{background:#e6e4df;color:#0a0a0b;border-color:#e6e4df}
 #fDel{border:1px solid #b3261e;color:#e0675f;margin-top:8px}
 .pill{background:none;border:2px solid #8e8b83;color:#c9c6bd;border-radius:3px;font-family:"Special Elite","Courier New",monospace;font-weight:400;transform:rotate(-3deg);padding:2px 8px}
 .rowx>.pill{flex:none}
+.chk{border:2px solid rgba(255,255,255,.45);background:none}
 .pill.hot{border-color:var(--red);color:#e0574f;background:none}
 .bar{height:8px;border-radius:0;background:none;border-bottom:1px dashed rgba(255,255,255,.25)}
 .bar i,.lv i{background:#d8d5cc;border-radius:0}
@@ -196,14 +197,15 @@ const ic={
  gewohnheiten:'<path d="M5 12l4 4L19 6"/>',
  kurse:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M7 9v5c0 2 10 2 10 0V9"/>',
  projekte:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ todo:'<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/>',
  ziele:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
  links:'<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>'
 };
-const TABS=[['heute','Heute'],['ziele','Ziele'],['termine','Termine'],['projekte','Projekte'],['links','Links']];
-const TITLES={heute:'Heute',ziele:'Ziele',termine:'Termine',gewohnheiten:'Gewohnheiten',kurse:'Kurse',projekte:'Projekte',links:'Bücher & Videos'};
+const TABS=[['heute','Heute'],['todo','To-Do'],['ziele','Ziele'],['termine','Termine'],['projekte','Projekte'],['links','Links']];
+const TITLES={heute:'Heute',todo:'To-Do',ziele:'Ziele',termine:'Termine',gewohnheiten:'Gewohnheiten',kurse:'Kurse',projekte:'Projekte',links:'Bücher & Videos'};
 let tab='heute';try{tab=localStorage.getItem('tab')||'heute'}catch{}
-if(!['heute','ziele','termine','projekte','links'].includes(tab))tab='heute';
-let D={events:[],habits:[],habit_logs:[],courses:[],projects:[],project_entries:[],resources:[],goals:[],goal_steps:[]};
+if(!['heute','todo','ziele','termine','projekte','links'].includes(tab))tab='heute';
+let D={events:[],habits:[],habit_logs:[],courses:[],projects:[],project_entries:[],resources:[],goals:[],goal_steps:[],todos:[]};
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),3500)}
 
@@ -264,12 +266,13 @@ async function load(){
     courses:sb.from('courses').select('*').order('created_at'),
     projects:sb.from('projects').select('*').order('created_at'),
     project_entries:sb.from('project_entries').select('*').order('created_at'),
+    todos:sb.from('todos').select('*').order('created_at'),
     goals:sb.from('goals').select('*').order('created_at'),
     goal_steps:sb.from('goal_steps').select('*').order('due',{nullsFirst:false}).order('created_at'),
     resources:sb.from('resources').select('*').order('created_at',{ascending:false})
   };
   const keys=Object.keys(qs),res=await Promise.all(Object.values(qs));
-  for(let i=0;i<keys.length;i++){if(res[i].error&&keys[i]==='goal_steps'){D.goal_steps=[];continue}
+  for(let i=0;i<keys.length;i++){if(res[i].error&&(keys[i]==='goal_steps'||keys[i]==='todos')){D[keys[i]]=[];continue}
     if(res[i].error){toast('Laden fehlgeschlagen: '+res[i].error.message);return}D[keys[i]]=res[i].data}
   for(const g of D.goals){const st=D.goal_steps.filter(x=>x.goal_id===g.id);if(!st.length)continue;
     const avg=Math.round(st.reduce((a,x)=>a+pct(x),0)/st.length);
@@ -338,6 +341,14 @@ function stepsHtml(g){
     return `<div class="rowx" style="margin-top:6px;justify-content:flex-start"><button type="button" class="chk${fin?' on':''}" style="width:44px;height:36px;min-height:36px;border-radius:2px;font-size:12px" data-act="subToggle" data-id="${esc(x.id)}" aria-label="Wie viel erreicht?">${fin?'✓':v?v+'%':''}</button>
     <div data-act="editSub" data-id="${esc(x.id)}" style="flex:1;cursor:pointer;${fin?'text-decoration:line-through;opacity:.6':''}">${esc(x.title)}${x.due?`<div class="meta" style="${!fin&&k!==null&&k<=3?'color:#e0574f':''}">bis ${esc(fmt(parse(x.due)))}${!fin&&k!==null?' · '+inDays(k).toLowerCase():''}</div>`:''}</div></div>`}).join('')+'</div>';
 }
+function todoRow(t){
+  const k=t.due?diff(today(),parse(t.due)):null;
+  return `<div class="rowx" style="padding:8px 0;border-bottom:1px solid var(--line);justify-content:flex-start">
+  <button type="button" class="chk${t.done?' on':''}" style="border-radius:2px" data-act="todoToggle" data-id="${esc(t.id)}" aria-label="Erledigt">${t.done?'✓':''}</button>
+  <div data-act="editTodo" data-id="${esc(t.id)}" style="flex:1;cursor:pointer;${t.done?'text-decoration:line-through;opacity:.55':''}">${esc(t.title)}
+  ${t.due?`<div class="meta" style="${!t.done&&k<=0?'color:#e0574f':''}">${k<0?'überfällig seit '+fmt(parse(t.due)):k===0?'heute':k===1?'morgen':'bis '+fmt(parse(t.due))}</div>`:''}</div></div>`;
+}
+const todoSort=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.created_at.localeCompare(b.created_at);
 function goalCard(g){
   const done=g.progress>=100,k=g.deadline?diff(today(),parse(g.deadline)):null;
   const pill=done?'<span class="pill hot">Erreicht</span>':k===null?'':`<span class="pill${k<=7?' hot':''}">${k<0?'überfällig':k===0?'heute fällig':'noch '+k+(k===1?' Tag':' Tage')}</span>`;
@@ -361,6 +372,7 @@ const V={
   const due=D.courses.filter(isDue);
   const open=D.habits.filter(h=>!doneOn(h.id,ymd(t))).length;
   return pushBanner()+sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
+   +(()=>{const l=D.todos.filter(t=>!t.done&&t.due&&t.due<=ymd(today())).sort(todoSort);return l.length?sec('Heute zu erledigen')+`<div class="card">${l.map(todoRow).join('')}</div>`:''})()
    +(D.goals.some(g=>g.progress<100)?sec('Deine Ziele')+D.goals.filter(g=>g.progress<100).sort(goalSort).slice(0,3).map(goalCard).join(''):'');
  },
  termine(){
@@ -387,6 +399,12 @@ const V={
    <div class="btns"><button type="button" data-act="newEntry" data-id="${esc(p.id)}">Wo stehe ich jetzt?</button>
    <button type="button" data-act="editProject" data-id="${esc(p.id)}">Bearbeiten</button></div>
    ${en.length?`<details><summary>Verlauf (${en.length})</summary><ul>${hist}</ul></details>`:''}</div>`}).join(''):'<p class="empty">Zum Beispiel: Spanisch lernen, Gitarre, Fitness. Trage regelmässig deinen Stand ein und sieh, wie du wächst.</p>');
+ },
+ todo(){
+  const open=D.todos.filter(t=>!t.done).sort(todoSort),done=D.todos.filter(t=>t.done);
+  return `<form id="qAdd" class="card" style="display:flex;gap:10px;align-items:center"><input id="qIn" placeholder="Neue Aufgabe …" autocomplete="off" style="flex:1;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.3);min-height:44px;color:var(--ink);font-family:inherit"><button type="submit" class="p">+</button></form>`
+   +sec(`Offen${open.length?' · '+open.length:''}`)+(open.length?`<div class="card">${open.map(todoRow).join('')}</div>`:'<p class="empty">Alles erledigt. Fall abgeschlossen.</p>')
+   +(done.length?`<details class="card"><summary>Erledigt (${done.length})</summary>${done.map(todoRow).join('')}<div class="btns"><button type="button" data-act="clearDone">Erledigte löschen</button></div></details>`:'');
  },
  ziele(){
   return sec('Deine Ziele','newGoal')+(D.goals.length?[...D.goals].sort(goalSort).map(goalCard).join(''):'<p class="empty">Was willst du erreichen? Zum Beispiel: 90 kg bis Sommer, 10 Bücher dieses Jahr.</p>');
@@ -446,6 +464,7 @@ const F={
  project:[{k:'title',l:'Projekt',a:'required'},{k:'description',l:'Worum geht es? Was ist dein Ziel?',t:'area'}],
  entry:[{k:'level',l:'Wie weit bist du deiner Einschätzung nach?',t:'range',a:'min="1" max="100" step="1"'},{k:'note',l:'Was hat sich getan?',t:'area'}],
  goal:[{k:'title',l:'Ziel',a:'required placeholder="z. B. 90 kg erreichen"'},{k:'why',l:'Warum ist dir das wichtig?',t:'area'},{k:'deadline',l:'Bis wann? (optional)',t:'date'},{k:'progress',l:'Wie nah bist du dran?',t:'range',a:'min="0" max="100" step="1"'}],
+ todo:[{k:'title',l:'Aufgabe',a:'required'},{k:'due',l:'Bis wann? (optional)',t:'date'}],
  sub:[{k:'title',l:'Zwischenziel',a:'required placeholder="z. B. 95 kg bis Ende Februar"'},{k:'due',l:'Bis wann? (optional)',t:'date'}],
  subPct:[{k:'percent',l:'Wie viel davon hast du erreicht?',t:'range',a:'min="0" max="100" step="5"'}],
  step:[{k:'progress',l:'Wie nah bist du deinem Ziel?',t:'range',a:'min="0" max="100" step="1"'}],
@@ -479,6 +498,9 @@ const A={
  newEntry:id=>{const en=D.project_entries.filter(x=>x.project_id===id);form('Wo stehst du jetzt?',F.entry,{level:en.length?en[en.length-1].level:1},r=>save('project_entries',{...r,project_id:id}))},
  newGoal:()=>form('Neues Ziel',F.goal,{progress:0},r=>save('goals',r)),
  editGoal:id=>form('Ziel bearbeiten',F.goal,byId('goals',id),r=>save('goals',r,id),()=>del('goals',id)),
+ todoToggle:async id=>{const t=byId('todos',id);if(await save('todos',{done:!t.done},id)&&!t.done)toast('Abgehakt.')},
+ editTodo:id=>form('Aufgabe bearbeiten',F.todo,byId('todos',id),r=>save('todos',r,id),()=>del('todos',id)),
+ clearDone:async()=>{const ids=D.todos.filter(t=>t.done).map(t=>t.id);const {error}=await sb.from('todos').delete().in('id',ids);if(error)toast('Hat nicht geklappt: '+error.message);await load()},
  newSub:id=>{const f=subFields(id,null);form('Neues Zwischenziel',f,{},r=>subOk(r,f)&&save('goal_steps',{...r,goal_id:id}))},
  editSub:id=>{const x=byId('goal_steps',id),f=subFields(x.goal_id,id);form('Zwischenziel bearbeiten',f,x,r=>subOk(r,f)&&save('goal_steps',r,id),()=>del('goal_steps',id))},
  subToggle:id=>{const x=byId('goal_steps',id);form(x.title,F.subPct,{percent:pct(x)>0?pct(x):100},async r=>{const ok=await save('goal_steps',{percent:r.percent,done:r.percent>=100},id);if(ok)toast(r.percent>=100?'Zwischenziel geschafft. Stark!':'Gespeichert. Jeder Schritt zählt.');return ok})},
@@ -490,6 +512,7 @@ const A={
    const {error}=ex?await sb.from('habit_logs').delete().eq('id',ex.id):await sb.from('habit_logs').insert({habit_id:id,day});
    if(error)toast('Hat nicht geklappt: '+error.message);await load()}
 };
+$('#view').addEventListener('submit',async e=>{if(e.target.id!=='qAdd')return;e.preventDefault();const v=$('#qIn').value.trim();if(!v)return;if(await save('todos',{title:v})){$('#qIn')?.focus()}});
 $('#view').addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||e.target.closest('a'))return;A[el.dataset.act]?.(el.dataset.id,el)});
 }
 </script>
