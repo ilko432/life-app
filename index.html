@@ -271,8 +271,12 @@ async function load(){
   const keys=Object.keys(qs),res=await Promise.all(Object.values(qs));
   for(let i=0;i<keys.length;i++){if(res[i].error&&keys[i]==='goal_steps'){D.goal_steps=[];continue}
     if(res[i].error){toast('Laden fehlgeschlagen: '+res[i].error.message);return}D[keys[i]]=res[i].data}
+  for(const g of D.goals){const st=D.goal_steps.filter(x=>x.goal_id===g.id);if(!st.length)continue;
+    const avg=Math.round(st.reduce((a,x)=>a+pct(x),0)/st.length);
+    if(avg!==g.progress){g.progress=avg;sb.from('goals').update({progress:avg}).eq('id',g.id).then(()=>{})}}
   render();
 }
+const pct=x=>x.percent??(x.done?100:0);
 async function save(t,row,id){
   const {error}=id?await sb.from(t).update(row).eq('id',id):await sb.from(t).insert(row);
   if(error){toast('Speichern fehlgeschlagen: '+error.message);return false}
@@ -328,21 +332,21 @@ function courseCard(c){
 
 function stepsHtml(g){
   const st=D.goal_steps.filter(x=>x.goal_id===g.id);if(!st.length)return '';
-  const done=st.filter(x=>x.done).length;
+  const done=st.filter(x=>pct(x)>=100).length;
   return `<div style="margin-top:12px"><div class="meta">Zwischenziele: ${done} von ${st.length} erledigt</div>`+st.map(x=>{
-    const k=x.due?diff(today(),parse(x.due)):null;
-    return `<div class="rowx" style="margin-top:6px;justify-content:flex-start"><button type="button" class="chk${x.done?' on':''}" style="width:34px;height:34px;min-height:34px;border-radius:2px" data-act="subToggle" data-id="${esc(x.id)}" aria-label="Erledigt">${x.done?'✓':''}</button>
-    <div data-act="editSub" data-id="${esc(x.id)}" style="flex:1;cursor:pointer;${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.title)}${x.due?`<div class="meta" style="${!x.done&&k!==null&&k<=3?'color:#e0574f':''}">bis ${esc(fmt(parse(x.due)))}${!x.done&&k!==null?' · '+inDays(k).toLowerCase():''}</div>`:''}</div></div>`}).join('')+'</div>';
+    const k=x.due?diff(today(),parse(x.due)):null,v=pct(x),fin=v>=100;
+    return `<div class="rowx" style="margin-top:6px;justify-content:flex-start"><button type="button" class="chk${fin?' on':''}" style="width:44px;height:36px;min-height:36px;border-radius:2px;font-size:12px" data-act="subToggle" data-id="${esc(x.id)}" aria-label="Wie viel erreicht?">${fin?'✓':v?v+'%':''}</button>
+    <div data-act="editSub" data-id="${esc(x.id)}" style="flex:1;cursor:pointer;${fin?'text-decoration:line-through;opacity:.6':''}">${esc(x.title)}${x.due?`<div class="meta" style="${!fin&&k!==null&&k<=3?'color:#e0574f':''}">bis ${esc(fmt(parse(x.due)))}${!fin&&k!==null?' · '+inDays(k).toLowerCase():''}</div>`:''}</div></div>`}).join('')+'</div>';
 }
 function goalCard(g){
   const done=g.progress>=100,k=g.deadline?diff(today(),parse(g.deadline)):null;
   const pill=done?'<span class="pill hot">Erreicht</span>':k===null?'':`<span class="pill${k<=7?' hot':''}">${k<0?'überfällig':k===0?'heute fällig':'noch '+k+(k===1?' Tag':' Tage')}</span>`;
   return `<div class="card"><div class="rowx"><h3>${esc(g.title)}</h3>${pill}</div>
-  <div class="meta">${g.progress}% geschafft${g.deadline?' · bis '+esc(fmt(parse(g.deadline))):''}</div>
+  <div class="meta">${g.progress}% geschafft${D.goal_steps.some(x=>x.goal_id===g.id)?' (aus Zwischenzielen)':''}${g.deadline?' · bis '+esc(fmt(parse(g.deadline))):''}</div>
   ${g.why?`<div class="meta">Warum: ${esc(g.why)}</div>`:''}
   <div class="bar"><i style="width:${Math.max(0,Math.min(100,g.progress))}%"></i></div>
   ${stepsHtml(g)}
-  <div class="btns"><button type="button" data-act="goalStep" data-id="${esc(g.id)}">Wo stehe ich?</button>
+  <div class="btns">${D.goal_steps.some(x=>x.goal_id===g.id)?'':`<button type="button" data-act="goalStep" data-id="${esc(g.id)}">Wo stehe ich?</button>`}
   <button type="button" data-act="newSub" data-id="${esc(g.id)}">+ Zwischenziel</button>
   <button type="button" data-act="editGoal" data-id="${esc(g.id)}">Bearbeiten</button></div></div>`;
 }
@@ -442,7 +446,8 @@ const F={
  project:[{k:'title',l:'Projekt',a:'required'},{k:'description',l:'Worum geht es? Was ist dein Ziel?',t:'area'}],
  entry:[{k:'level',l:'Wie weit bist du deiner Einschätzung nach?',t:'range',a:'min="1" max="100" step="1"'},{k:'note',l:'Was hat sich getan?',t:'area'}],
  goal:[{k:'title',l:'Ziel',a:'required placeholder="z. B. 90 kg erreichen"'},{k:'why',l:'Warum ist dir das wichtig?',t:'area'},{k:'deadline',l:'Bis wann? (optional)',t:'date'},{k:'progress',l:'Wie nah bist du dran?',t:'range',a:'min="0" max="100" step="1"'}],
- sub:[{k:'title',l:'Zwischenziel',a:'required placeholder="z. B. 95 kg bis Ende Februar"'},{k:'due',l:'Bis wann? (optional)',t:'date'},{k:'done',l:'Erledigt',t:'check'}],
+ sub:[{k:'title',l:'Zwischenziel',a:'required placeholder="z. B. 95 kg bis Ende Februar"'},{k:'due',l:'Bis wann? (optional)',t:'date'}],
+ subPct:[{k:'percent',l:'Wie viel davon hast du erreicht?',t:'range',a:'min="0" max="100" step="5"'}],
  step:[{k:'progress',l:'Wie nah bist du deinem Ziel?',t:'range',a:'min="0" max="100" step="1"'}],
  res:[{k:'title',l:'Titel',a:'required'},{k:'url',l:'Link',t:'url',a:'placeholder="https://…"'},{k:'kind',l:'Art',t:'select',o:[['buch','Buch'],['video','Video'],['artikel','Artikel'],['sonstiges','Sonstiges']]},
    {k:'helped',l:'Hat mir schon geholfen',t:'check'},{k:'note',l:'Warum ist es gut?',t:'area'}]
@@ -463,7 +468,7 @@ const A={
  editGoal:id=>form('Ziel bearbeiten',F.goal,byId('goals',id),r=>save('goals',r,id),()=>del('goals',id)),
  newSub:id=>form('Neues Zwischenziel',F.sub,{},r=>save('goal_steps',{...r,goal_id:id})),
  editSub:id=>form('Zwischenziel bearbeiten',F.sub,byId('goal_steps',id),r=>save('goal_steps',r,id),()=>del('goal_steps',id)),
- subToggle:async id=>{const x=byId('goal_steps',id);if(await save('goal_steps',{done:!x.done},id)&&!x.done)toast('Abgehakt. Weiter so!')},
+ subToggle:id=>{const x=byId('goal_steps',id);form(x.title,F.subPct,{percent:pct(x)>0?pct(x):100},async r=>{const ok=await save('goal_steps',{percent:r.percent,done:r.percent>=100},id);if(ok)toast(r.percent>=100?'Zwischenziel geschafft. Stark!':'Gespeichert. Jeder Schritt zählt.');return ok})},
  goalStep:id=>{const g=byId('goals',id);form(g.title,F.step,g,async r=>{const ok=await save('goals',r,id);if(ok&&r.progress>=100)toast('Ziel erreicht! Stark!');return ok})},
  enablePush:()=>enablePush(),
  newRes:()=>form('Neuer Link',F.res,{kind:'buch'},r=>save('resources',r)),

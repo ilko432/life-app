@@ -31,7 +31,7 @@ function messagesFor(uid) {
       m.push({ title: 'Morgen', body: `${e.title} hat Geburtstag${age(e)}`, tag: 'bm' + e.id });
     for (const g of gl.filter(g => g.deadline === in7 || g.deadline === today))
       m.push({ title: 'Ziel', body: g.deadline === today ? `Heute ist die Frist für: ${g.title}` : `Noch 7 Tage für: ${g.title}`, tag: 'g' + g.id });
-    for (const x of steps.filter(x => x.user_id === uid && !x.done && (x.due === today || x.due === addDays(today, 3)))) {
+    for (const x of steps.filter(x => x.user_id === uid && (x.percent ?? (x.done ? 100 : 0)) < 100 && (x.due === today || x.due === addDays(today, 3)))) {
       const g = goals.find(g => g.id === x.goal_id);
       m.push({ title: 'Zwischenziel', body: `${x.due === today ? 'Heute fällig' : 'In 3 Tagen fällig'}: ${x.title}${g ? ' (' + g.title + ')' : ''}`, tag: 's' + x.id });
     }
