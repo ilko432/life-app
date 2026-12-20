@@ -300,7 +300,7 @@ function eventCard(e){
   const n=nextOcc(e),k=diff(today(),n);
   const age=e.kind==='geburtstag'&&parse(e.on_date).getFullYear()>1900?` · wird ${n.getFullYear()-parse(e.on_date).getFullYear()}`:'';
   const label=e.kind==='geburtstag'?'Geburtstag':e.kind==='wichtig'?'Wichtiges Datum':'Termin';
-  return `<div class="card" data-act="editEvent" data-id="${esc(e.id)}"><div class="rowx"><div><h3>${esc(e.title)}</h3>
+  return `<div class="card" data-act="editEvent" data-id="${esc(e.id)}"><div class="rowx"><div><h3>${e.pinned?PIN:''}${esc(e.title)}</h3>
   <div class="meta">${label} · ${esc(fmt(n))}${e.at_time?' · '+esc(e.at_time.slice(0,5))+' Uhr':''}${esc(age)}</div>
   ${e.note?`<div class="meta">${esc(e.note)}</div>`:''}</div><span class="pill${k<=1?' hot':''}">${inDays(k)}</span></div></div>`;
 }
@@ -345,10 +345,10 @@ function todoRow(t){
   const k=t.due?diff(today(),parse(t.due)):null;
   return `<div class="rowx" style="padding:8px 0;border-bottom:1px solid var(--line);justify-content:flex-start">
   <button type="button" class="chk${t.done?' on':''}" style="border-radius:2px" data-act="todoToggle" data-id="${esc(t.id)}" aria-label="Erledigt">${t.done?'✓':''}</button>
-  <div data-act="editTodo" data-id="${esc(t.id)}" style="flex:1;cursor:pointer;${t.done?'text-decoration:line-through;opacity:.55':''}">${esc(t.title)}
+  <div data-act="editTodo" data-id="${esc(t.id)}" style="flex:1;cursor:pointer;${t.done?'text-decoration:line-through;opacity:.55':''}">${t.pinned?PIN:''}${esc(t.title)}
   ${t.due?`<div class="meta" style="${!t.done&&k<=0?'color:#e0574f':''}">${k<0?'überfällig seit '+fmt(parse(t.due)):k===0?'heute':k===1?'morgen':'bis '+fmt(parse(t.due))}</div>`:''}</div></div>`;
 }
-const todoSort=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.created_at.localeCompare(b.created_at);
+const todoSort=(a,b)=>pinFirst(a,b)||(a.due||'9999').localeCompare(b.due||'9999')||a.created_at.localeCompare(b.created_at);
 function reviewCards(){
   const t=ymd(today()),l=D.goal_steps.filter(x=>x.due&&x.due<t&&pct(x)<100&&!x.reviewed);
   return l.map(x=>{const g=byId('goals',x.goal_id);
@@ -362,7 +362,7 @@ function reviewCards(){
 function goalCard(g){
   const done=g.progress>=100,k=g.deadline?diff(today(),parse(g.deadline)):null;
   const pill=done?'<span class="pill hot">Erreicht</span>':k===null?'':`<span class="pill${k<=7?' hot':''}">${k<0?'überfällig':k===0?'heute fällig':'noch '+k+(k===1?' Tag':' Tage')}</span>`;
-  return `<div class="card"><div class="rowx"><h3>${esc(g.title)}</h3>${pill}</div>
+  return `<div class="card"><div class="rowx"><h3>${g.pinned?PIN:''}${esc(g.title)}</h3>${pill}</div>
   <div class="meta">${g.progress}% geschafft${D.goal_steps.some(x=>x.goal_id===g.id)?' (aus Zwischenzielen)':''}${g.deadline?' · bis '+esc(fmt(parse(g.deadline))):''}</div>
   ${g.why?`<div class="meta">Warum: ${esc(g.why)}</div>`:''}
   <div class="bar"><i style="width:${Math.max(0,Math.min(100,g.progress))}%"></i></div>
@@ -371,7 +371,7 @@ function goalCard(g){
   <button type="button" data-act="newSub" data-id="${esc(g.id)}">+ Zwischenziel</button>
   <button type="button" data-act="editGoal" data-id="${esc(g.id)}">Bearbeiten</button></div></div>`;
 }
-const goalSort=(a,b)=>(a.progress>=100)-(b.progress>=100)||(a.deadline||'9999').localeCompare(b.deadline||'9999');
+const goalSort=(a,b)=>(a.progress>=100)-(b.progress>=100)||pinFirst(a,b)||(a.deadline||'9999').localeCompare(b.deadline||'9999');
 
 /* ---------- Ansichten ---------- */
 const sec=(t,act,lbl='+ Neu')=>`<div class="sec"><h2>${t}</h2>${act?`<button type="button" class="p" data-act="${act}">${lbl}</button>`:''}</div>`;
@@ -386,7 +386,7 @@ const V={
    +(D.goals.some(g=>g.progress<100)?sec('Deine Ziele')+D.goals.filter(g=>g.progress<100).sort(goalSort).slice(0,3).map(goalCard).join(''):'');
  },
  termine(){
-  const l=[...D.events].sort((a,b)=>nextOcc(a)-nextOcc(b)).filter(e=>e.yearly||diff(today(),nextOcc(e))>=0);
+  const l=[...D.events].sort((a,b)=>pinFirst(a,b)||nextOcc(a)-nextOcc(b)).filter(e=>e.yearly||diff(today(),nextOcc(e))>=0);
   return sec('Alle Termine','newEvent')+(l.length?l.map(eventCard).join(''):'<p class="empty">Noch nichts eingetragen. Fang mit einem Geburtstag an.</p>');
  },
  gewohnheiten(){
@@ -396,13 +396,13 @@ const V={
   return sec('Deine Kurse','newCourse')+(D.courses.length?D.courses.map(courseCard).join(''):'<p class="empty">Trage einen Kurs mit Link ein. Die App erinnert dich, wann du weitermachen solltest.</p>');
  },
  projekte(){
-  return sec('Deine Projekte','newProject')+(D.projects.length?D.projects.map(p=>{
+  return sec('Deine Projekte','newProject')+(D.projects.length?[...D.projects].sort(pinFirst).map(p=>{
    const en=D.project_entries.filter(x=>x.project_id===p.id),last=en[en.length-1];
    const bars=en.slice(-20).map(x=>`<i style="height:${Math.max(3,x.level)}%" title="Level ${x.level}"></i>`).join('');
    const hist=[...en].reverse().map((x,i,a)=>{const prev=a[i+1],d=prev?x.level-prev.level:0;
      return `<li><b>Level ${x.level}</b>${d?` <span style="color:${d>0?'#e8e8ec':'#ff7a72'}">(${d>0?'+':''}${d})</span>`:''} · ${esc(new Date(x.created_at).toLocaleDateString('de-CH'))}${x.note?' – '+esc(x.note):''}</li>`}).join('');
    const lvl=last?last.level:0;
-   return `<div class="card"><div class="rowx"><h3>${esc(p.title)}</h3><span class="pill${lvl>=100?' hot':''}">${last?`Level ${lvl} / 100`:'Noch kein Level'}</span></div>
+   return `<div class="card"><div class="rowx"><h3>${p.pinned?PIN:''}${esc(p.title)}</h3><span class="pill${lvl>=100?' hot':''}">${last?`Level ${lvl} / 100`:'Noch kein Level'}</span></div>
    <div class="bar"><i style="width:${lvl}%"></i></div>
    ${p.description?`<div class="meta">${esc(p.description)}</div>`:''}
    ${en.length?`<div class="lv">${bars}</div>`:'<p class="meta">Noch kein Stand eingetragen.</p>'}
@@ -423,9 +423,9 @@ const V={
   const K={buch:'Bücher',video:'Videos',artikel:'Artikel',sonstiges:'Sonstiges'};
   let h=sec('Bücher & Videos','newRes');
   if(!D.resources.length)return h+'<p class="empty">Sammle hier, was dir hilft oder geholfen hat.</p>';
-  for(const k in K){const l=D.resources.filter(r=>r.kind===k);if(!l.length)continue;
+  for(const k in K){const l=D.resources.filter(r=>r.kind===k).sort(pinFirst);if(!l.length)continue;
    h+=`<h3 style="margin:16px 0 8px;font-size:16px;color:var(--mute)">${K[k]}</h3>`+l.map(r=>{const u=safeUrl(r.url);
-    return `<div class="card"><div class="rowx"><h3>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}</h3>${r.helped?'<span class="pill">Hat geholfen</span>':''}</div>
+    return `<div class="card"><div class="rowx"><h3>${r.pinned?PIN:''}${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}</h3>${r.helped?'<span class="pill">Hat geholfen</span>':''}</div>
     ${r.note?`<div class="meta">${esc(r.note)}</div>`:''}<div class="btns"><button type="button" data-act="editRes" data-id="${esc(r.id)}">Bearbeiten</button></div></div>`}).join('')}
   return h;
  }
@@ -467,20 +467,22 @@ $('#fDel').addEventListener('click',async e=>{const b=e.target;if(!b.dataset.sur
 const F={
  event:[{k:'title',l:'Titel',a:'required placeholder="z. B. Mama"'},{k:'kind',l:'Art',t:'select',o:[['geburtstag','Geburtstag'],['termin','Termin'],['wichtig','Wichtiges Datum']]},
    {k:'on_date',l:'Datum (bei Geburtstagen gern mit Geburtsjahr)',t:'date',a:'required'},{k:'at_time',l:'Uhrzeit (optional)',t:'time'},
-   {k:'yearly',l:'Jedes Jahr wiederholen',t:'check'},{k:'note',l:'Notiz',t:'area'}],
+   {k:'yearly',l:'Jedes Jahr wiederholen',t:'check'},{k:'note',l:'Notiz',t:'area'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  habit:[{k:'title',l:'Gewohnheit',a:'required placeholder="z. B. 20 Minuten lesen"'}],
  course:[{k:'title',l:'Kurs',a:'required'},{k:'url',l:'Link zum Kurs',t:'url',a:'placeholder="https://…"'},
    {k:'progress',l:'Fortschritt in %',t:'number',a:'min="0" max="100" step="5"'},{k:'remind_days',l:'Erinnern alle … Tage',t:'number',a:'min="1" max="60" required'},{k:'note',l:'Notiz (z. B. wo du stehst)',t:'area'}],
- project:[{k:'title',l:'Projekt',a:'required'},{k:'description',l:'Worum geht es? Was ist dein Ziel?',t:'area'}],
+ project:[{k:'title',l:'Projekt',a:'required'},{k:'description',l:'Worum geht es? Was ist dein Ziel?',t:'area'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  entry:[{k:'level',l:'Wie weit bist du deiner Einschätzung nach?',t:'range',a:'min="1" max="100" step="1"'},{k:'note',l:'Was hat sich getan?',t:'area'}],
- goal:[{k:'title',l:'Ziel',a:'required placeholder="z. B. 90 kg erreichen"'},{k:'why',l:'Warum ist dir das wichtig?',t:'area'},{k:'deadline',l:'Bis wann? (optional)',t:'date'},{k:'progress',l:'Wie nah bist du dran?',t:'range',a:'min="0" max="100" step="1"'}],
- todo:[{k:'title',l:'Aufgabe',a:'required'},{k:'due',l:'Bis wann? (optional)',t:'date'}],
+ goal:[{k:'title',l:'Ziel',a:'required placeholder="z. B. 90 kg erreichen"'},{k:'why',l:'Warum ist dir das wichtig?',t:'area'},{k:'deadline',l:'Bis wann? (optional)',t:'date'},{k:'progress',l:'Wie nah bist du dran?',t:'range',a:'min="0" max="100" step="1"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
+ todo:[{k:'title',l:'Aufgabe',a:'required'},{k:'due',l:'Bis wann? (optional)',t:'date'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  sub:[{k:'title',l:'Zwischenziel',a:'required placeholder="z. B. 95 kg bis Ende Februar"'},{k:'due',l:'Bis wann? (optional)',t:'date'}],
  subPct:[{k:'percent',l:'Wie viel davon hast du erreicht? (falls nur teilweise)',t:'range',a:'min="0" max="100" step="5"'}],
  step:[{k:'progress',l:'Wie nah bist du deinem Ziel?',t:'range',a:'min="0" max="100" step="1"'}],
  res:[{k:'title',l:'Titel',a:'required'},{k:'url',l:'Link',t:'url',a:'placeholder="https://…"'},{k:'kind',l:'Art',t:'select',o:[['buch','Buch'],['video','Video'],['artikel','Artikel'],['sonstiges','Sonstiges']]},
-   {k:'helped',l:'Hat mir schon geholfen',t:'check'},{k:'note',l:'Warum ist es gut?',t:'area'}]
+   {k:'helped',l:'Hat mir schon geholfen',t:'check'},{k:'note',l:'Warum ist es gut?',t:'area'},{k:'pinned',l:'Oben anpinnen',t:'check'}]
 };
+const PIN='<svg width="14" height="14" viewBox="0 0 24 24" fill="#e0574f" aria-label="Angepinnt" style="margin-right:6px;vertical-align:-1px"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>';
+const pinFirst=(a,b)=>(!!b.pinned)-(!!a.pinned);
 const byId=(t,id)=>D[t].find(x=>x.id===id);
 function subFields(gid,sid){
   const g=byId('goals',gid),cur=sid&&byId('goal_steps',sid);
