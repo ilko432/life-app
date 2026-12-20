@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Live-App">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="apple-touch-icon" href="icon.png">
+<title>Live-App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1412);--card:light-dark(#f2f5f3,#16211d);--ink:light-dark(#14201b,#eef3f0);--mute:light-dark(#5d6b65,#9db0a7);--band:#0f3d2e;--acc:#ff6b4a;--ok:#2f9e6b;--line:light-dark(#dfe6e2,#24332d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--card);font-weight:600}
+button.p{background:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#login{min-height:100dvh;display:grid;align-content:center;gap:20px;padding:24px max(20px,env(safe-area-inset-left));background:var(--band);color:#fff}
+#login h1{font-size:44px}
+#login p{margin:0;color:#cfe3d9;max-width:34ch}
+#login form{display:grid;gap:12px;max-width:420px}
+#login input{background:#fff;color:#14201b;border:0;border-radius:12px;padding:12px 14px;min-height:48px}
+#login .row{display:flex;gap:10px;flex-wrap:wrap}
+#login .row button{flex:1}
+#lMsg{min-height:1.5em;color:#ffd2c7}
+</style>
+<section id="login">
+  <h1>Live-App</h1>
+  <p>Termine, Gewohnheiten, Kurse, Projekte und Links an einem Ort.</p>
+  <form id="lForm">
+    <input id="lMail" type="email" autocomplete="email" placeholder="E-Mail" required>
+    <input id="lPw" type="password" autocomplete="current-password" placeholder="Passwort (mind. 6 Zeichen)" minlength="6" required>
+    <div class="row">
+      <button class="p" id="bIn" type="submit">Anmelden</button>
+      <button id="bUp" type="button">Konto erstellen</button>
+    </div>
+    <div id="lMsg" role="status"></div>
+  </form>
+</section>
+
+<style>
+#app{min-height:100dvh;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{background:var(--band);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 20px 22px}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:36px}
+header small{color:#cfe3d9;font-size:15px}
+header button{background:rgba(255,255,255,.12);color:#fff;font-weight:500;min-height:38px;padding:0 12px;font-size:14px}
+main{max-width:720px;margin:0 auto;padding:16px}
+nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{background:none;border-radius:0;font-size:12px;font-weight:600;color:var(--mute);padding:6px 0;min-height:60px;display:grid;justify-items:center;gap:2px}
+nav button svg{width:22px;height:22px}
+nav button[aria-current]{color:var(--acc)}
+.sec{margin:18px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.sec h2{font-size:22px}
+.sec button{min-height:40px;font-size:15px}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.card h3{font-size:18px}
+.meta{color:var(--mute);font-size:14px}
+.rowx{display:flex;align-items:center;gap:12px;justify-content:space-between}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btns button,.btns a{min-height:40px;font-size:15px;background:var(--bg);border-radius:10px;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none;font-weight:600}
+.pill{font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;background:var(--bg);white-space:nowrap}
+.pill.hot{background:var(--acc);color:#fff}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}
+.chk{width:44px;height:44px;flex:none;border-radius:50%;padding:0;border:2px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.days{display:flex;gap:6px;margin-top:10px}
+.days button{flex:1;min-height:36px;padding:0;border-radius:8px;background:var(--bg);font-size:12px;color:var(--mute)}
+.days button.on{background:var(--ok);color:#fff}
+.lv{display:flex;align-items:flex-end;gap:4px;height:54px;margin-top:10px}
+.lv i{flex:1;background:var(--ok);border-radius:4px 4px 0 0;opacity:.85}
+.empty{color:var(--mute);padding:6px 2px 12px}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;margin-top:8px}
+details ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+</style>
+<div id="app" class="hide">
+  <header>
+    <div class="top"><h1 id="hT">Heute</h1><button id="bOut" type="button">Abmelden</button></div>
+    <small id="hD"></small>
+  </header>
+  <main id="view"><p class="empty">Lädt …</p></main>
+  <nav id="nav"></nav>
+</div>
+
+<style>
+dialog{border:0;border-radius:20px 20px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--bg);color:var(--ink);max-height:92dvh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{display:grid;gap:12px;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+dialog h2{font-size:24px}
+dialog label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+dialog label.c{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px}
+dialog input:not([type=checkbox]),dialog select,dialog textarea{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:46px;color:var(--ink);width:100%}
+dialog input[type=checkbox]{width:24px;height:24px;accent-color:var(--ok)}
+dialog textarea{min-height:80px}
+dialog .row{display:flex;gap:10px;flex-wrap:wrap}
+dialog .row button{flex:1}
+#fDel{background:none;color:#d23b1f}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom));background:#14201b;color:#fff;padding:12px 16px;border-radius:12px;z-index:20;max-width:520px;margin:auto}
+</style>
+<dialog id="dlg">
+  <form id="fForm" method="dialog">
+    <h2 id="fT"></h2>
+    <div id="fB" style="display:grid;gap:12px"></div>
+    <div class="row">
+      <button type="button" id="fX">Abbrechen</button>
+      <button type="submit" class="p">Speichern</button>
+    </div>
+    <button type="button" id="fDel">Löschen</button>
+  </form>
+</dialog>
+<div id="toast" class="hide" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const SB_URL='https://kkqgutvdgehflirphebi.supabase.co';
+const SB_KEY='sb_publishable___bl09bPZNHRRJsz5sT4ww_AosqOAFa';
+const sb=supabase.createClient(SB_URL,SB_KEY);
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>{try{const x=new URL(u);return /^https?:$/.test(x.protocol)?x.href:''}catch{return ''}};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const diff=(a,b)=>Math.round((b-a)/864e5);
+const fmt=d=>d.toLocaleDateString('de-CH',{weekday:'short',day:'numeric',month:'long'});
+const inDays=n=>n===0?'Heute':n===1?'Morgen':n<0?'vor '+(-n)+' Tagen':'in '+n+' Tagen';
+
+const ic={
+ heute:'<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/>',
+ termine:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ gewohnheiten:'<path d="M5 12l4 4L19 6"/>',
+ kurse:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M7 9v5c0 2 10 2 10 0V9"/>',
+ projekte:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ links:'<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>'
+};
+const TABS=[['heute','Heute'],['termine','Termine'],['gewohnheiten','Gewohnh.'],['kurse','Kurse'],['projekte','Projekte'],['links','Links']];
+const TITLES={heute:'Heute',termine:'Termine',gewohnheiten:'Gewohnheiten',kurse:'Kurse',projekte:'Projekte',links:'Bücher & Videos'};
+let tab='heute';try{tab=localStorage.getItem('tab')||'heute'}catch{}
+let D={events:[],habits:[],habit_logs:[],courses:[],projects:[],project_entries:[],resources:[]};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),3500)}
+
+/* ---------- Anmeldung ---------- */
+$('#lForm').addEventListener('submit',async e=>{
+  e.preventDefault();$('#lMsg').textContent='Einen Moment …';
+  const {error}=await sb.auth.signInWithPassword({email:$('#lMail').value.trim(),password:$('#lPw').value});
+  $('#lMsg').textContent=error?(error.message.includes('confirm')?'Bitte zuerst den Link in der Bestätigungs-Mail antippen.':'Anmelden hat nicht geklappt: '+error.message):'';
+});
+$('#bUp').addEventListener('click',async()=>{
+  const email=$('#lMail').value.trim(),password=$('#lPw').value;
+  if(!email||password.length<6){$('#lMsg').textContent='Bitte E-Mail und ein Passwort mit mind. 6 Zeichen eingeben.';return}
+  $('#lMsg').textContent='Einen Moment …';
+  const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+  if(error){$('#lMsg').textContent='Hat nicht geklappt: '+error.message;return}
+  $('#lMsg').textContent=data.session?'':'Fast geschafft: Bitte den Link in der Mail antippen und dich danach hier anmelden.';
+});
+$('#bOut').addEventListener('click',()=>sb.auth.signOut());
+sb.auth.onAuthStateChange((_e,s)=>{
+  $('#login').classList.toggle('hide',!!s);$('#app').classList.toggle('hide',!s);
+  if(s)load();
+});
+
+/* ---------- Daten ---------- */
+async function load(){
+  const since=new Date(today());since.setDate(since.getDate()-60);
+  const qs={
+    events:sb.from('events').select('*'),
+    habits:sb.from('habits').select('*').order('created_at'),
+    habit_logs:sb.from('habit_logs').select('*').gte('day',ymd(since)),
+    courses:sb.from('courses').select('*').order('created_at'),
+    projects:sb.from('projects').select('*').order('created_at'),
+    project_entries:sb.from('project_entries').select('*').order('created_at'),
+    resources:sb.from('resources').select('*').order('created_at',{ascending:false})
+  };
+  const keys=Object.keys(qs),res=await Promise.all(Object.values(qs));
+  for(let i=0;i<keys.length;i++){if(res[i].error){toast('Laden fehlgeschlagen: '+res[i].error.message);return}D[keys[i]]=res[i].data}
+  render();
+}
+async function save(t,row,id){
+  const {error}=id?await sb.from(t).update(row).eq('id',id):await sb.from(t).insert(row);
+  if(error){toast('Speichern fehlgeschlagen: '+error.message);return false}
+  await load();return true;
+}
+async function del(t,id){
+  const {error}=await sb.from(t).delete().eq('id',id);
+  if(error){toast('Löschen fehlgeschlagen: '+error.message);return}
+  await load();
+}
+
+/* ---------- Hilfen ---------- */
+function nextOcc(e){
+  const d=parse(e.on_date),t=today();if(!e.yearly)return d;
+  const n=new Date(t.getFullYear(),d.getMonth(),d.getDate());if(n<t)n.setFullYear(t.getFullYear()+1);return n;
+}
+function eventCard(e){
+  const n=nextOcc(e),k=diff(today(),n);
+  const age=e.kind==='geburtstag'&&parse(e.on_date).getFullYear()>1900?` · wird ${n.getFullYear()-parse(e.on_date).getFullYear()}`:'';
+  const label=e.kind==='geburtstag'?'Geburtstag':e.kind==='wichtig'?'Wichtiges Datum':'Termin';
+  return `<div class="card" data-act="editEvent" data-id="${esc(e.id)}"><div class="rowx"><div><h3>${esc(e.title)}</h3>
+  <div class="meta">${label} · ${esc(fmt(n))}${e.at_time?' · '+esc(e.at_time.slice(0,5))+' Uhr':''}${esc(age)}</div>
+  ${e.note?`<div class="meta">${esc(e.note)}</div>`:''}</div><span class="pill${k<=1?' hot':''}">${inDays(k)}</span></div></div>`;
+}
+const doneOn=(hid,day)=>D.habit_logs.some(l=>l.habit_id===hid&&l.day===day);
+function streak(hid){
+  const s=new Set(D.habit_logs.filter(l=>l.habit_id===hid).map(l=>l.day));
+  const d=today();if(!s.has(ymd(d)))d.setDate(d.getDate()-1);let n=0;
+  while(s.has(ymd(d))){n++;d.setDate(d.getDate()-1)}return n;
+}
+const check='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4L19 6"/></svg>';
+function habitRow(h,week){
+  const t=ymd(today()),on=doneOn(h.id,t),s=streak(h.id);
+  let days='';
+  if(week){for(let i=6;i>=0;i--){const d=today();d.setDate(d.getDate()-i);const k=ymd(d);
+    days+=`<button type="button" class="${doneOn(h.id,k)?'on':''}" data-act="toggle" data-id="${esc(h.id)}" data-day="${k}" aria-label="${esc(fmt(d))}">${d.toLocaleDateString('de-CH',{weekday:'narrow'})}</button>`}}
+  return `<div class="card"><div class="rowx"><div data-act="editHabit" data-id="${esc(h.id)}" style="flex:1;cursor:pointer"><h3>${esc(h.title)}</h3>
+  <div class="meta">${s?`${s} ${s===1?'Tag':'Tage'} am Stück`:'Heute starten'}</div></div>
+  <button type="button" class="chk${on?' on':''}" data-act="toggle" data-id="${esc(h.id)}" data-day="${t}" aria-label="Heute erledigt">${on?check:''}</button></div>
+  ${week?`<div class="days">${days}</div>`:''}</div>`;
+}
+const isDue=c=>!c.last_done||diff(parse(c.last_done),today())>=c.remind_days;
+function courseCard(c){
+  const u=safeUrl(c.url),since=c.last_done?diff(parse(c.last_done),today()):null;
+  return `<div class="card"><div class="rowx"><h3>${esc(c.title)}</h3>${isDue(c)?'<span class="pill hot">Weitermachen</span>':''}</div>
+  <div class="meta">${c.progress}% geschafft · Erinnerung alle ${c.remind_days} Tage · ${since===null?'noch nicht begonnen':'zuletzt '+inDays(-since).toLowerCase()}</div>
+  ${c.note?`<div class="meta">${esc(c.note)}</div>`:''}
+  <div class="bar"><i style="width:${Math.max(0,Math.min(100,c.progress))}%"></i></div>
+  <div class="btns">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">Kurs öffnen</a>`:''}
+  <button type="button" data-act="courseDone" data-id="${esc(c.id)}">Heute gemacht</button>
+  <button type="button" data-act="editCourse" data-id="${esc(c.id)}">Bearbeiten</button></div></div>`;
+}
+
+/* ---------- Ansichten ---------- */
+const sec=(t,act,lbl='+ Neu')=>`<div class="sec"><h2>${t}</h2>${act?`<button type="button" class="p" data-act="${act}">${lbl}</button>`:''}</div>`;
+const V={
+ heute(){
+  const t=today();
+  const soon=D.events.map(e=>[e,diff(t,nextOcc(e))]).filter(([e,k])=>k>=0&&k<=14).sort((a,b)=>a[1]-b[1]);
+  const due=D.courses.filter(isDue);
+  const open=D.habits.filter(h=>!doneOn(h.id,ymd(t))).length;
+  return sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
+   +sec(`Gewohnheiten${D.habits.length?` · noch ${open} offen`:''}`)+(D.habits.length?D.habits.map(h=>habitRow(h,false)).join(''):'<p class="empty">Lege unter „Gewohnh.“ deine erste Gewohnheit an.</p>')
+   +sec('Kurse zum Weitermachen')+(due.length?due.map(courseCard).join(''):'<p class="empty">Alles im Plan.</p>');
+ },
+ termine(){
+  const l=[...D.events].sort((a,b)=>nextOcc(a)-nextOcc(b)).filter(e=>e.yearly||diff(today(),nextOcc(e))>=0);
+  return sec('Alle Termine','newEvent')+(l.length?l.map(eventCard).join(''):'<p class="empty">Noch nichts eingetragen. Fang mit einem Geburtstag an.</p>');
+ },
+ gewohnheiten(){
+  return sec('Deine Gewohnheiten','newHabit')+(D.habits.length?D.habits.map(h=>habitRow(h,true)).join(''):'<p class="empty">Zum Beispiel: 20 Minuten lesen, Sport, früh ins Bett.</p>');
+ },
+ kurse(){
+  return sec('Deine Kurse','newCourse')+(D.courses.length?D.courses.map(courseCard).join(''):'<p class="empty">Trage einen Kurs mit Link ein. Die App erinnert dich, wann du weitermachen solltest.</p>');
+ },
+ projekte(){
+  return sec('Deine Projekte','newProject')+(D.projects.length?D.projects.map(p=>{
+   const en=D.project_entries.filter(x=>x.project_id===p.id),last=en[en.length-1];
+   const bars=en.slice(-14).map(x=>`<i style="height:${x.level*10}%" title="${x.level}/10"></i>`).join('');
+   const hist=[...en].reverse().map(x=>`<li><b>${x.level}/10</b> · ${esc(new Date(x.created_at).toLocaleDateString('de-CH'))}${x.note?' – '+esc(x.note):''}</li>`).join('');
+   return `<div class="card"><div class="rowx"><h3>${esc(p.title)}</h3>${last?`<span class="pill">Stand ${last.level}/10</span>`:''}</div>
+   ${p.description?`<div class="meta">${esc(p.description)}</div>`:''}
+   ${en.length?`<div class="lv">${bars}</div>`:'<p class="meta">Noch kein Stand eingetragen.</p>'}
+   <div class="btns"><button type="button" data-act="newEntry" data-id="${esc(p.id)}">Stand eintragen</button>
+   <button type="button" data-act="editProject" data-id="${esc(p.id)}">Bearbeiten</button></div>
+   ${en.length?`<details><summary>Verlauf (${en.length})</summary><ul>${hist}</ul></details>`:''}</div>`}).join(''):'<p class="empty">Zum Beispiel: Spanisch lernen, Gitarre, Fitness. Trage regelmässig deinen Stand ein und sieh, wie du wächst.</p>');
+ },
+ links(){
+  const K={buch:'Bücher',video:'Videos',artikel:'Artikel',sonstiges:'Sonstiges'};
+  let h=sec('Bücher & Videos','newRes');
+  if(!D.resources.length)return h+'<p class="empty">Sammle hier, was dir hilft oder geholfen hat.</p>';
+  for(const k in K){const l=D.resources.filter(r=>r.kind===k);if(!l.length)continue;
+   h+=`<h3 style="margin:16px 0 8px;font-size:16px;color:var(--mute)">${K[k]}</h3>`+l.map(r=>{const u=safeUrl(r.url);
+    return `<div class="card"><div class="rowx"><h3>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}</h3>${r.helped?'<span class="pill">Hat geholfen</span>':''}</div>
+    ${r.note?`<div class="meta">${esc(r.note)}</div>`:''}<div class="btns"><button type="button" data-act="editRes" data-id="${esc(r.id)}">Bearbeiten</button></div></div>`}).join('')}
+  return h;
+ }
+};
+function render(){
+  $('#nav').innerHTML=TABS.map(([k,n])=>`<button type="button" data-tab="${k}" ${k===tab?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>${n}</button>`).join('');
+  $('#hT').textContent=TITLES[tab];
+  $('#hD').textContent=new Date().toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#view').innerHTML=V[tab]();
+}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;try{localStorage.setItem('tab',tab)}catch{}render();scrollTo(0,0)});
+
+/* ---------- Formulare ---------- */
+let fSave=null,fDel=null;
+function form(title,fields,init,onSave,onDel){
+  $('#fT').textContent=title;
+  $('#fB').innerHTML=fields.map(f=>f.t==='check'
+    ?`<label class="c"><input type="checkbox" name="${f.k}"> ${esc(f.l)}</label>`
+    :`<label>${esc(f.l)}${f.t==='select'?`<select name="${f.k}">${f.o.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('')}</select>`
+      :f.t==='area'?`<textarea name="${f.k}"></textarea>`:`<input name="${f.k}" type="${f.t||'text'}" ${f.a||''}>`}</label>`).join('');
+  for(const f of fields){const el=$('#fB').querySelector(`[name="${f.k}"]`),v=init?.[f.k];
+    if(f.t==='check')el.checked=!!v;else if(v!=null)el.value=f.t==='time'?String(v).slice(0,5):v;}
+  fSave=async()=>{const row={};for(const f of fields){const el=$('#fB').querySelector(`[name="${f.k}"]`);
+    row[f.k]=f.t==='check'?el.checked:f.t==='number'?(el.value===''?null:Number(el.value)):(el.value.trim()||null)}
+    return onSave(row)};
+  fDel=onDel;const db=$('#fDel');db.classList.toggle('hide',!onDel);db.textContent='Löschen';db.dataset.sure='';
+  $('#dlg').showModal();
+}
+$('#fForm').addEventListener('submit',async e=>{e.preventDefault();if(await fSave())$('#dlg').close()});
+$('#fX').addEventListener('click',()=>$('#dlg').close());
+$('#fDel').addEventListener('click',async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Wirklich löschen? Nochmal tippen';return}
+  $('#dlg').close();await fDel()});
+
+const F={
+ event:[{k:'title',l:'Titel',a:'required placeholder="z. B. Mama"'},{k:'kind',l:'Art',t:'select',o:[['geburtstag','Geburtstag'],['termin','Termin'],['wichtig','Wichtiges Datum']]},
+   {k:'on_date',l:'Datum (bei Geburtstagen gern mit Geburtsjahr)',t:'date',a:'required'},{k:'at_time',l:'Uhrzeit (optional)',t:'time'},
+   {k:'yearly',l:'Jedes Jahr wiederholen',t:'check'},{k:'note',l:'Notiz',t:'area'}],
+ habit:[{k:'title',l:'Gewohnheit',a:'required placeholder="z. B. 20 Minuten lesen"'}],
+ course:[{k:'title',l:'Kurs',a:'required'},{k:'url',l:'Link zum Kurs',t:'url',a:'placeholder="https://…"'},
+   {k:'progress',l:'Fortschritt in %',t:'number',a:'min="0" max="100" step="5"'},{k:'remind_days',l:'Erinnern alle … Tage',t:'number',a:'min="1" max="60" required'},{k:'note',l:'Notiz (z. B. wo du stehst)',t:'area'}],
+ project:[{k:'title',l:'Projekt',a:'required'},{k:'description',l:'Worum geht es? Was ist dein Ziel?',t:'area'}],
+ entry:[{k:'level',l:'Dein Stand von 1 bis 10',t:'number',a:'min="1" max="10" required'},{k:'note',l:'Was hat sich getan?',t:'area'}],
+ res:[{k:'title',l:'Titel',a:'required'},{k:'url',l:'Link',t:'url',a:'placeholder="https://…"'},{k:'kind',l:'Art',t:'select',o:[['buch','Buch'],['video','Video'],['artikel','Artikel'],['sonstiges','Sonstiges']]},
+   {k:'helped',l:'Hat mir schon geholfen',t:'check'},{k:'note',l:'Warum ist es gut?',t:'area'}]
+};
+const byId=(t,id)=>D[t].find(x=>x.id===id);
+const A={
+ newEvent:()=>form('Neuer Termin',F.event,{kind:'geburtstag',yearly:true},r=>save('events',r)),
+ editEvent:id=>form('Termin bearbeiten',F.event,byId('events',id),r=>save('events',r,id),()=>del('events',id)),
+ newHabit:()=>form('Neue Gewohnheit',F.habit,{},r=>save('habits',r)),
+ editHabit:id=>form('Gewohnheit bearbeiten',F.habit,byId('habits',id),r=>save('habits',r,id),()=>del('habits',id)),
+ newCourse:()=>form('Neuer Kurs',F.course,{progress:0,remind_days:3},r=>save('courses',r)),
+ editCourse:id=>form('Kurs bearbeiten',F.course,byId('courses',id),r=>save('courses',r,id),()=>del('courses',id)),
+ courseDone:async id=>{if(await save('courses',{last_done:ymd(today())},id))toast('Stark, weiter so!')},
+ newProject:()=>form('Neues Projekt',F.project,{},r=>save('projects',r)),
+ editProject:id=>form('Projekt bearbeiten',F.project,byId('projects',id),r=>save('projects',r,id),()=>del('projects',id)),
+ newEntry:id=>{const en=D.project_entries.filter(x=>x.project_id===id);form('Stand eintragen',F.entry,{level:en.length?en[en.length-1].level:5},r=>save('project_entries',{...r,project_id:id}))},
+ newRes:()=>form('Neuer Link',F.res,{kind:'buch'},r=>save('resources',r)),
+ editRes:id=>form('Link bearbeiten',F.res,byId('resources',id),r=>save('resources',r,id),()=>del('resources',id)),
+ toggle:async(id,el)=>{const day=el.dataset.day,ex=D.habit_logs.find(l=>l.habit_id===id&&l.day===day);
+   const {error}=ex?await sb.from('habit_logs').delete().eq('id',ex.id):await sb.from('habit_logs').insert({habit_id:id,day});
+   if(error)toast('Hat nicht geklappt: '+error.message);await load()}
+};
+$('#view').addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||e.target.closest('a'))return;A[el.dataset.act]?.(el.dataset.id,el)});
+}
+</script>
+</body>
+</html>
