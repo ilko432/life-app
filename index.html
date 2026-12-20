@@ -301,7 +301,7 @@ function eventCard(e){
   const n=nextOcc(e),k=diff(today(),n);
   const age=e.kind==='geburtstag'&&parse(e.on_date).getFullYear()>1900?` · wird ${n.getFullYear()-parse(e.on_date).getFullYear()}`:'';
   const label=e.kind==='geburtstag'?'Geburtstag':e.kind==='wichtig'?'Wichtiges Datum':'Termin';
-  return `<div class="card" data-act="editEvent" data-id="${esc(e.id)}"><div class="rowx"><div><h3>${e.pinned?PIN:''}${esc(e.title)}</h3>
+  return `<div class="card"${ds(e.title,e.note,label)} data-act="editEvent" data-id="${esc(e.id)}"><div class="rowx"><div><h3>${e.pinned?PIN:''}${esc(e.title)}</h3>
   <div class="meta">${label} · ${esc(fmt(n))}${e.at_time?' · '+esc(e.at_time.slice(0,5))+' Uhr':''}${esc(age)}</div>
   ${e.note?`<div class="meta">${esc(e.note)}</div>`:''}</div><span class="pill${k<=1?' hot':''}">${inDays(k)}</span></div></div>`;
 }
@@ -344,7 +344,7 @@ function stepsHtml(g){
 }
 function todoRow(t){
   const k=t.due?diff(today(),parse(t.due)):null;
-  return `<div class="rowx" style="padding:8px 0;border-bottom:1px solid var(--line);justify-content:flex-start">
+  return `<div class="rowx"${ds(t.title)} style="padding:8px 0;border-bottom:1px solid var(--line);justify-content:flex-start">
   <button type="button" class="chk${t.done?' on':''}" style="border-radius:2px" data-act="todoToggle" data-id="${esc(t.id)}" aria-label="Erledigt">${t.done?'✓':''}</button>
   <div data-act="editTodo" data-id="${esc(t.id)}" style="flex:1;cursor:pointer;${t.done?'text-decoration:line-through;opacity:.55':''}">${t.pinned?PIN:''}${esc(t.title)}
   <div class="meta">${t.prio&&!t.done?`<span style="color:${PRIO[t.prio][1]}">${PRIO[t.prio][0]}</span>`:''}${t.prio&&!t.done&&t.due?' · ':''}${t.due?`<span style="color:${!t.done&&k<0?'#f0883e':'#f2f0ea'}">${k<0?'überfällig seit '+fmt(parse(t.due)):k===0?'heute fällig':k===1?'bis morgen':'bis '+fmt(parse(t.due))}</span>`:''}</div></div></div>`;
@@ -364,7 +364,7 @@ function reviewCards(){
 function goalCard(g){
   const done=g.progress>=100,k=g.deadline?diff(today(),parse(g.deadline)):null;
   const pill=done?'<span class="pill hot">Erreicht</span>':k===null?'':`<span class="pill${k<=7?' hot':''}">${k<0?'überfällig':k===0?'heute fällig':'noch '+k+(k===1?' Tag':' Tage')}</span>`;
-  return `<div class="card"><div class="rowx"><h3>${g.pinned?PIN:''}${esc(g.title)}</h3>${pill}</div>
+  return `<div class="card"${ds(g.title,g.why,...D.goal_steps.filter(x=>x.goal_id===g.id).map(x=>x.title))}><div class="rowx"><h3>${g.pinned?PIN:''}${esc(g.title)}</h3>${pill}</div>
   <div class="meta">${g.progress}% geschafft${D.goal_steps.some(x=>x.goal_id===g.id)?' (aus Zwischenzielen)':''}${g.deadline?' · bis '+esc(fmt(parse(g.deadline))):''}</div>
   ${g.why?`<div class="meta">Warum: ${esc(g.why)}</div>`:''}
   <div class="bar"><i style="width:${Math.max(0,Math.min(100,g.progress))}%"></i></div>
@@ -465,7 +465,7 @@ const V={
    const hist=[...en].reverse().map((x,i,a)=>{const prev=a[i+1],d=prev?x.level-prev.level:0;
      return `<li><b>Level ${x.level}</b>${d?` <span style="color:${d>0?'#e8e8ec':'#ff7a72'}">(${d>0?'+':''}${d})</span>`:''} · ${esc(new Date(x.created_at).toLocaleDateString('de-CH'))}${x.note?' – '+esc(x.note):''}</li>`}).join('');
    const lvl=last?last.level:0;
-   return `<div class="card"><div class="rowx"><h3>${p.pinned?PIN:''}${esc(p.title)}</h3><span class="pill${lvl>=100?' hot':''}">${last?`Level ${lvl} / 100`:'Noch kein Level'}</span></div>
+   return `<div class="card"${ds(p.title,p.description,...en.map(x=>x.note))}><div class="rowx"><h3>${p.pinned?PIN:''}${esc(p.title)}</h3><span class="pill${lvl>=100?' hot':''}">${last?`Level ${lvl} / 100`:'Noch kein Level'}</span></div>
    <div class="bar"><i style="width:${lvl}%"></i></div>
    ${p.description?`<div class="meta">${esc(p.description)}</div>`:''}
    ${en.length?`<div class="lv">${bars}</div>`:'<p class="meta">Noch kein Stand eingetragen.</p>'}
@@ -485,22 +485,31 @@ const V={
  links(){
   const K={buch:'Bücher',video:'Videos',artikel:'Artikel',sonstiges:'Sonstiges'};
   const pr=[...D.practices].sort(pinFirst);
-  let h=sec('Best Practices','newPrac')+(pr.length?pr.map(x=>`<div class="card"><div class="rowx"><h3>${x.pinned?PIN:''}${esc(x.title)}</h3>${x.area?`<span class="pill">${esc(x.area)}</span>`:''}</div>
+  let h=sec('Best Practices','newPrac')+(pr.length?pr.map(x=>`<div class="card"${ds(x.title,x.details,x.area)}><div class="rowx"><h3>${x.pinned?PIN:''}${esc(x.title)}</h3>${x.area?`<span class="pill">${esc(x.area)}</span>`:''}</div>
    ${x.details?`<div class="meta" style="white-space:pre-line">${esc(x.details)}</div>`:''}<div class="btns"><button type="button" data-act="editPrac" data-id="${esc(x.id)}">Bearbeiten</button></div></div>`).join(''):'<p class="empty">Was hat bei dir funktioniert? Halte es hier fest, zum Beispiel: Handy nach 22 Uhr in die Küche, dann schlafe ich besser.</p>');
   h+=sec('Bücher & Videos','newRes');
   if(!D.resources.length)return h+'<p class="empty">Sammle hier, was dir hilft oder geholfen hat.</p>';
   for(const k in K){const l=D.resources.filter(r=>r.kind===k).sort(pinFirst);if(!l.length)continue;
    h+=`<h3 style="margin:16px 0 8px;font-size:16px;color:var(--mute)">${K[k]}</h3>`+l.map(r=>{const u=safeUrl(r.url);
-    return `<div class="card"><div class="rowx"><h3>${r.pinned?PIN:''}${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}</h3>${r.helped?'<span class="pill">Hat geholfen</span>':''}</div>
+    return `<div class="card"${ds(r.title,r.note,r.url)}><div class="rowx"><h3>${r.pinned?PIN:''}${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}</h3>${r.helped?'<span class="pill">Hat geholfen</span>':''}</div>
     ${r.note?`<div class="meta">${esc(r.note)}</div>`:''}<div class="btns"><button type="button" data-act="editRes" data-id="${esc(r.id)}">Bearbeiten</button></div></div>`}).join('')}
   return h;
  }
 };
+const SEARCH=['todo','ziele','termine','projekte','links'],QS={};
+function applySearch(){
+  const v=(QS[tab]||'').trim().toLowerCase();let n=0;
+  document.querySelectorAll('#view [data-s]').forEach(el=>{const ok=!v||el.dataset.s.includes(v);el.style.display=ok?'':'none';if(ok)n++});
+  document.querySelectorAll('#view details').forEach(d=>{if(v)d.open=true});
+  $('#nores')?.classList.toggle('hide',!v||n>0);
+}
+$('#view').addEventListener('input',e=>{if(e.target.id==='srch'){QS[tab]=e.target.value;applySearch()}});
 function render(){
   $('#nav').innerHTML=TABS.map(([k,n])=>`<button type="button" data-tab="${k}" ${k===tab?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg>${n}</button>`).join('');
   $('#hT').textContent=TITLES[tab];
   $('#hD').textContent=new Date().toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-  $('#view').innerHTML=V[tab]();
+  $('#view').innerHTML=(SEARCH.includes(tab)?`<input id="srch" type="search" placeholder="Suchen …" autocomplete="off" aria-label="Suchen" value="${esc(QS[tab]||'')}" style="width:100%;margin:6px 0 2px;background:#19191b;border:0;border-bottom:1px solid rgba(255,255,255,.3);min-height:44px;padding:0 6px;color:var(--ink);font-family:inherit"><p id="nores" class="empty hide">Nichts gefunden.</p>`:'')+V[tab]();
+  applySearch();
 }
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;try{localStorage.setItem('tab',tab)}catch{}render();scrollTo(0,0)});
 
@@ -549,6 +558,7 @@ const F={
    {k:'helped',l:'Hat mir schon geholfen',t:'check'},{k:'note',l:'Warum ist es gut?',t:'area'},{k:'pinned',l:'Oben anpinnen',t:'check'}]
 };
 const PIN='<svg width="14" height="14" viewBox="0 0 24 24" fill="#e0574f" aria-label="Angepinnt" style="margin-right:6px;vertical-align:-1px"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>';
+const ds=(...a)=>` data-s="${esc(a.filter(Boolean).join(' ').toLowerCase())}"`;
 const pinFirst=(a,b)=>(!!b.pinned)-(!!a.pinned);
 const byId=(t,id)=>D[t].find(x=>x.id===id);
 function subFields(gid,sid){
