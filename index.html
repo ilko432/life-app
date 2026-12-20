@@ -375,6 +375,26 @@ function goalCard(g){
 }
 const goalSort=(a,b)=>(a.progress>=100)-(b.progress>=100)||pinFirst(a,b)||(a.deadline||'9999').localeCompare(b.deadline||'9999');
 
+const QUOTES=[
+ ['Nicht weil es schwer ist, wagen wir es nicht, sondern weil wir es nicht wagen, ist es schwer.','Seneca'],
+ ['Was dem Handeln im Weg steht, treibt das Handeln voran. Was im Weg steht, wird zum Weg.','Marc Aurel'],
+ ['Keine große Sache entsteht plötzlich.','Epiktet'],
+ ['Eine Schwalbe macht noch keinen Frühling.','Aristoteles'],
+ ['Es ist nicht genug zu wissen, man muss auch anwenden; es ist nicht genug zu wollen, man muss auch tun.','Johann Wolfgang von Goethe'],
+ ['Eine Reise von tausend Meilen beginnt mit einem einzigen Schritt.','Laozi'],
+ ['Wer nicht weiß, welchen Hafen er ansteuert, für den ist kein Wind der richtige.','Seneca'],
+ ['Steter Tropfen höhlt den Stein.','Ovid'],
+ ['Wer ein Warum zu leben hat, erträgt fast jedes Wie.','Friedrich Nietzsche'],
+ ['Die Zukunft soll dich nicht beunruhigen. Du wirst ihr, wenn nötig, mit derselben Vernunft begegnen, die dich heute leitet.','Marc Aurel'],
+ ['Wie lange willst du noch warten, bis du dich des Besten für würdig hältst?','Epiktet'],
+ ['Wer gar zu viel bedenkt, wird wenig leisten.','Friedrich Schiller'],
+ ['Wir haben nicht zu wenig Zeit, wir verschwenden nur viel davon.','Seneca'],
+ ['Optimismus ist der Glaube, der zum Erfolg führt.','Helen Keller'],
+ ['Hör auf, darüber zu reden, wie ein guter Mensch sein soll. Sei einer.','Marc Aurel'],
+ ['Man muss so lange lernen, wie man lebt.','Seneca']
+];
+function quoteHtml(){const d=today(),n=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5)+d.getFullYear();const [q,a]=QUOTES[n%QUOTES.length];
+  return `<figure style="margin:8px 4px 4px;padding:0 0 0 14px;border-left:2px solid var(--red)"><blockquote style="margin:0;font:italic 600 17px/1.4 'Playfair Display',Georgia,serif;color:#d9d6ce">„${esc(q)}“</blockquote><figcaption class="meta" style="margin-top:4px;font-size:13px">${esc(a)}</figcaption></figure>`}
 /* ---------- Ansichten ---------- */
 const sec=(t,act,lbl='+ Neu')=>`<div class="sec"><h2>${t}</h2>${act?`<button type="button" class="p" data-act="${act}">${lbl}</button>`:''}</div>`;
 const V={
@@ -383,7 +403,7 @@ const V={
   const soon=D.events.map(e=>[e,diff(t,nextOcc(e))]).filter(([e,k])=>k>=0&&k<=14).sort((a,b)=>a[1]-b[1]);
   const due=D.courses.filter(isDue);
   const open=D.habits.filter(h=>!doneOn(h.id,ymd(t))).length;
-  return pushBanner()+reviewCards()+sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
+  return quoteHtml()+pushBanner()+reviewCards()+sec('Die nächsten 14 Tage')+(soon.length?soon.map(([e])=>eventCard(e)).join(''):'<p class="empty">Keine Termine oder Geburtstage in Sicht.</p>')
    +(()=>{const l=D.todos.filter(t=>!t.done&&t.due&&t.due<=ymd(today())).sort(todoSort);return l.length?sec('Heute zu erledigen')+`<div class="card">${l.map(todoRow).join('')}</div>`:''})()
    +(D.goals.some(g=>g.progress<100)?sec('Deine Ziele')+D.goals.filter(g=>g.progress<100).sort(goalSort).slice(0,3).map(goalCard).join(''):'');
  },
