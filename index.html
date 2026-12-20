@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <title>Life-App</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Special+Elite&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1412);--card:light-dark(#f2f5f3,#16211d);--ink:light-dark(#14201b,#eef3f0);--mute:light-dark(#5d6b65,#9db0a7);--band:#0f3d2e;--acc:#ff6b4a;--ok:#2f9e6b;--line:light-dark(#dfe6e2,#24332d)}
 *{box-sizing:border-box;min-width:0}
@@ -28,7 +28,6 @@ a{color:var(--acc)}
 </style>
 </head>
 <body>
-<div class="bub" style="width:96px;height:96px;right:-18px;top:58%"></div><div class="bub" style="width:54px;height:54px;left:6%;top:76%"></div><div class="bub" style="width:26px;height:26px;right:22%;top:86%"></div><div class="bub" style="width:34px;height:34px;left:-8px;top:38%"></div>
 
 <style>
 #login{min-height:100dvh;display:grid;align-content:center;gap:20px;padding:24px max(20px,env(safe-area-inset-left));background:var(--band);color:#fff}
@@ -130,37 +129,48 @@ details ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 
 
 <style>
-/* Noir x Aero */
-:root,:root[data-theme]{color-scheme:dark;--bg:#0a0a0b;--card:rgba(255,255,255,.06);--ink:#ececee;--mute:#9b9ba2;--band:#000;--acc:#d9d9de;--ok:#cfd0d6;--line:rgba(255,255,255,.12);--red:#c2302a}
-h1,h2,h3{font-family:"Playfair Display",Georgia,serif;font-weight:800;letter-spacing:.01em}
-body{background:radial-gradient(120% 70% at 80% -10%,#2a2a2e 0%,#0a0a0b 55%) fixed,#0a0a0b}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(-35deg,rgba(255,255,255,.035) 0 22px,transparent 22px 58px);mask:radial-gradient(90% 60% at 85% 0%,#000 0%,transparent 70%)}
-.bub{position:fixed;border-radius:50%;pointer-events:none;z-index:0;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55) 0 5%,rgba(255,255,255,.07) 22%,rgba(255,255,255,.02) 58%,rgba(255,255,255,.12) 88%,rgba(255,255,255,.32) 100%);box-shadow:inset 0 0 14px rgba(255,255,255,.1)}
+/* Noir: Ermittlerheft */
+:root,:root[data-theme]{color-scheme:dark;--bg:#0a0a0b;--card:#1a1a1c;--ink:#e6e4df;--mute:#9a978f;--band:#000;--acc:#e6e4df;--ok:#d8d5cc;--line:rgba(255,255,255,.1);--red:#b3261e}
+h1,h2,h3{font-family:"Playfair Display",Georgia,serif;font-weight:800}
+body{background:radial-gradient(110% 60% at 85% -5%,#262628 0%,#0a0a0b 60%) fixed,#0a0a0b;font-family:"Special Elite","Courier New",monospace}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:repeating-linear-gradient(-32deg,rgba(255,255,255,.04) 0 20px,transparent 20px 56px);mask:radial-gradient(90% 55% at 90% 0%,#000 0%,transparent 70%)}
 #app,#login,#dlg{position:relative;z-index:1}
-#login,header{background:linear-gradient(180deg,#000 0%,rgba(0,0,0,.85) 70%,transparent 100%)}
-#login{background:radial-gradient(80% 50% at 75% 10%,rgba(255,255,255,.12),transparent 70%),#000}
-#login h1{font-size:52px;font-style:italic}
-#login p,header small{color:#a9a9b0}
-#login input{background:rgba(255,255,255,.92)}
-header h1{font-size:40px;font-style:italic;text-shadow:0 2px 18px rgba(255,255,255,.18)}
-header button{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.06) 50%,rgba(255,255,255,.02) 51%,rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.18);border-radius:99px}
-.card,#dlg input:not([type=checkbox]):not([type=range]),#dlg select,#dlg textarea{background:linear-gradient(180deg,rgba(255,255,255,.11) 0%,rgba(255,255,255,.04) 46%,rgba(255,255,255,.02) 100%);border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 10px 30px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-.card{border-radius:20px}
-button,.btns button,.btns a{background:linear-gradient(180deg,#5c5c62 0%,#303034 49%,#1c1c1f 50%,#2c2c30 100%);color:#f2f2f4;border:1px solid rgba(255,255,255,.16);border-radius:99px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 12px rgba(0,0,0,.5);text-shadow:0 -1px 0 rgba(0,0,0,.6)}
-button.p{background:linear-gradient(180deg,#ffffff 0%,#d8d8de 49%,#b4b4bc 50%,#e2e2e8 100%);color:#111;text-shadow:0 1px 0 rgba(255,255,255,.7)}
-#fDel{background:none;border:0;box-shadow:none;color:#ff7a72}
-.pill{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:#e6e6ea}
-.pill.hot{background:linear-gradient(180deg,#e0574f,#9e1f19);border-color:rgba(255,255,255,.2);color:#fff}
-.bar{height:10px;background:rgba(0,0,0,.55);box-shadow:inset 0 1px 3px rgba(0,0,0,.8);border:1px solid rgba(255,255,255,.08)}
-.bar i,.lv i{background:linear-gradient(180deg,#ffffff 0%,#cfcfd6 45%,#8e8e96 55%,#c9c9d0 100%);box-shadow:0 0 10px rgba(255,255,255,.25)}
-nav{background:linear-gradient(180deg,rgba(40,40,44,.75),rgba(8,8,10,.92));border-top:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
-nav button,nav button[aria-current]{background:none;border:0;box-shadow:none;border-radius:0;text-shadow:none}
-nav button[aria-current]{color:#fff;filter:drop-shadow(0 0 6px rgba(255,255,255,.55))}
-#dlg{background:transparent}
+#login{background:radial-gradient(70% 45% at 80% 8%,rgba(255,255,255,.1),transparent 70%),#000}
+#login h1,header h1{font-style:italic}
+#login h1{font-size:52px}
+#login p,header small{color:#a19e96}
+#login input{background:#e9e6de;border-radius:2px;font-family:"Special Elite","Courier New",monospace}
+header{background:linear-gradient(180deg,#000 0%,rgba(0,0,0,.8) 70%,transparent 100%)}
+header h1{font-size:40px}
+header button{background:none;border:1px solid rgba(255,255,255,.3);border-radius:2px;font-family:inherit}
+.sec h2{font-style:italic}
+.card{position:relative;border-radius:3px;padding:14px 16px 14px 30px;background:
+ linear-gradient(90deg,transparent 18px,rgba(179,38,30,.55) 18px 19px,transparent 19px),
+ repeating-linear-gradient(180deg,transparent 0 27px,rgba(255,255,255,.06) 27px 28px),#19191b;
+ border:1px solid rgba(255,255,255,.08);box-shadow:0 8px 22px rgba(0,0,0,.55);background-position:0 0,0 10px,0 0}
+.card:nth-child(odd){transform:rotate(-.25deg)}.card:nth-child(even){transform:rotate(.2deg)}
+.card h3{font-family:"Special Elite","Courier New",monospace;font-weight:400;font-size:19px;text-decoration:underline;text-decoration-color:rgba(255,255,255,.25);text-underline-offset:4px}
+.meta{color:#aaa79e}
+button,.btns button,.btns a{background:none;color:var(--ink);border:1px solid rgba(255,255,255,.35);border-radius:2px;font-family:"Special Elite","Courier New",monospace;font-weight:400;box-shadow:none;text-shadow:none}
+button.p{background:#e6e4df;color:#0a0a0b;border-color:#e6e4df}
+#fDel{border:0;color:#e0675f}
+.pill{background:none;border:2px solid #8e8b83;color:#c9c6bd;border-radius:3px;font-family:"Special Elite","Courier New",monospace;font-weight:400;transform:rotate(-3deg);padding:2px 8px}
+.rowx>.pill{flex:none}
+.pill.hot{border-color:var(--red);color:#e0574f;background:none}
+.bar{height:8px;border-radius:0;background:none;border-bottom:1px dashed rgba(255,255,255,.25)}
+.bar i,.lv i{background:#d8d5cc;border-radius:0}
+.lv i{background:repeating-linear-gradient(180deg,#d8d5cc 0 3px,transparent 3px 5px)}
+nav{background:#050505;border-top:1px solid rgba(255,255,255,.12)}
+nav button,nav button[aria-current]{background:none;border:0;font-family:"Special Elite","Courier New",monospace}
+nav button[aria-current]{color:#fff;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:3px}
+#dlg{background:#0a0a0b}
 #dlg h2{font-style:italic;font-size:30px}
-a{color:#e8e8ec}
-.empty{font-style:italic}
-#toast{background:linear-gradient(180deg,#3a3a3f,#141416);border:1px solid rgba(255,255,255,.18)}
+#dlg label{font-family:"Special Elite","Courier New",monospace;font-weight:400}
+#dlg input:not([type=checkbox]):not([type=range]),#dlg select,#dlg textarea{background:#19191b;border:0;border-bottom:1px solid rgba(255,255,255,.3);border-radius:0;font-family:"Special Elite","Courier New",monospace}
+a{color:#e6e4df}
+.empty{color:#8a877f}
+#toast{background:#e6e4df;color:#0a0a0b;border-radius:2px;font-family:"Special Elite","Courier New",monospace}
+@media (prefers-reduced-motion:reduce){.card{transform:none!important}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
