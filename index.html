@@ -554,7 +554,7 @@ const F={
  project:[{k:'title',l:'Projekt',a:'required'},{k:'description',l:'Worum geht es? Was ist dein Ziel?',t:'area'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  entry:[{k:'level',l:'Wie weit bist du deiner Einschätzung nach?',t:'range',a:'min="1" max="100" step="1"'},{k:'note',l:'Was hat sich getan?',t:'area'}],
  goal:[{k:'title',l:'Ziel',a:'required placeholder="z. B. 90 kg erreichen"'},{k:'why',l:'Warum ist dir das wichtig?',t:'area'},{k:'deadline',l:'Bis wann? (optional)',t:'date'},{k:'progress',l:'Wie nah bist du dran?',t:'range',a:'min="0" max="100" step="1"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
- prac:[{k:'title',l:'Was funktioniert für dich?',a:'required placeholder="z. B. Sport direkt nach dem Aufstehen"'},{k:'mistake',l:'Was hast du vorher falsch gemacht? (optional)',t:'area',a:'placeholder="z. B. Ich wollte abends trainieren und hab es immer verschoben"'},{k:'details',l:'Was funktioniert jetzt besser? Warum, wie genau, wann?',t:'area'},{k:'area',l:'Gruppe (optional)',a:'list="dlA" placeholder="z. B. Closing, Sport, Schlaf"'},{k:'subarea',l:'Untergruppe (optional)',a:'list="dlS" placeholder="z. B. Einwände, Preisgespräch"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
+ prac:[{k:'title',l:'Was funktioniert für dich?',a:'required placeholder="z. B. Sport direkt nach dem Aufstehen"'},{k:'mistake',l:'Was hast du vorher falsch gemacht? (optional)',t:'area',a:'placeholder="z. B. Ich wollte abends trainieren und hab es immer verschoben"'},{k:'details',l:'Was funktioniert jetzt besser? Warum, wie genau, wann?',t:'area'},{k:'area',l:'Gruppe (optional)',a:'placeholder="z. B. Closing, Sport, Schlaf"'},{k:'subarea',l:'Untergruppe (optional)',a:'placeholder="z. B. Einwände, Preisgespräch"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  todo:[{k:'title',l:'Aufgabe',a:'required'},{k:'due',l:'Bis wann?',t:'date'},{k:'prio',l:'Priorität',t:'select',o:[['hoch','Hoch'],['mittel','Mittel'],['tief','Tief']]},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  sub:[{k:'title',l:'Zwischenziel',a:'required placeholder="z. B. 95 kg bis Ende Februar"'},{k:'due',l:'Bis wann? (optional)',t:'date'}],
  subPct:[{k:'percent',l:'Wie viel davon hast du erreicht? (falls nur teilweise)',t:'range',a:'min="0" max="100" step="5"'}],
@@ -566,8 +566,19 @@ const PIN='<svg width="14" height="14" viewBox="0 0 24 24" fill="#e0574f" aria-l
 const ds=(...a)=>` data-s="${esc(a.filter(Boolean).join(' ').toLowerCase())}"`;
 const pinFirst=(a,b)=>(!!b.pinned)-(!!a.pinned);
 const byId=(t,id)=>D[t].find(x=>x.id===id);
-function pracLists(){const u=k=>[...new Set(D.practices.map(x=>x[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
-  $('#fB').insertAdjacentHTML('beforeend',`<datalist id="dlA">${u('area')}</datalist><datalist id="dlS">${u('subarea')}</datalist>`)}
+function pracLists(){
+  const fa=$('#fB [name="area"]'),fs=$('#fB [name="subarea"]');
+  const chips=(vals,inp)=>vals.length?`<div class="chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${vals.map(v=>`<button type="button" style="min-height:36px;padding:0 10px;font-size:14px" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:'';
+  const draw=()=>{
+    for(const el of $('#fB').querySelectorAll('.chips'))el.remove();
+    const groups=[...new Set(D.practices.map(x=>x.area).filter(Boolean))].sort();
+    const subs=[...new Set(D.practices.filter(x=>!fa.value.trim()||x.area===fa.value.trim()).map(x=>x.subarea).filter(Boolean))].sort();
+    fa.insertAdjacentHTML('afterend',chips(groups));fs.insertAdjacentHTML('afterend',chips(subs));
+    fa.parentNode.querySelector('.chips')?.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b){fa.value=b.dataset.v;draw()}});
+    fs.parentNode.querySelector('.chips')?.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)fs.value=b.dataset.v});
+  };
+  fa.addEventListener('change',draw);draw();
+}
 function subFields(gid,sid){
   const g=byId('goals',gid),cur=sid&&byId('goal_steps',sid);
   const ds=D.goal_steps.filter(x=>x.goal_id===gid&&x.due&&x.id!==sid).map(x=>x.due).sort();
