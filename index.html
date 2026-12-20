@@ -201,11 +201,11 @@ const ic={
  ziele:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
  links:'<path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/>'
 };
-const TABS=[['heute','Heute'],['todo','To-Do'],['ziele','Ziele'],['termine','Termine'],['projekte','Projekte'],['links','Links']];
-const TITLES={heute:'Heute',todo:'To-Do',ziele:'Ziele',termine:'Termine',gewohnheiten:'Gewohnheiten',kurse:'Kurse',projekte:'Projekte',links:'Bücher & Videos'};
+const TABS=[['heute','Heute'],['todo','To-Do'],['ziele','Ziele'],['termine','Termine'],['projekte','Projekte'],['links','Wissen']];
+const TITLES={heute:'Heute',todo:'To-Do',ziele:'Ziele',termine:'Termine',gewohnheiten:'Gewohnheiten',kurse:'Kurse',projekte:'Projekte',links:'Wissen'};
 let tab='heute';try{tab=localStorage.getItem('tab')||'heute'}catch{}
 if(!['heute','todo','ziele','termine','projekte','links'].includes(tab))tab='heute';
-let D={events:[],habits:[],habit_logs:[],courses:[],projects:[],project_entries:[],resources:[],goals:[],goal_steps:[],todos:[]};
+let D={events:[],habits:[],habit_logs:[],courses:[],projects:[],project_entries:[],resources:[],goals:[],goal_steps:[],todos:[],practices:[]};
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.add('hide'),3500)}
 
@@ -266,13 +266,14 @@ async function load(){
     courses:sb.from('courses').select('*').order('created_at'),
     projects:sb.from('projects').select('*').order('created_at'),
     project_entries:sb.from('project_entries').select('*').order('created_at'),
+    practices:sb.from('practices').select('*').order('created_at'),
     todos:sb.from('todos').select('*').order('created_at'),
     goals:sb.from('goals').select('*').order('created_at'),
     goal_steps:sb.from('goal_steps').select('*').order('due',{nullsFirst:false}).order('created_at'),
     resources:sb.from('resources').select('*').order('created_at',{ascending:false})
   };
   const keys=Object.keys(qs),res=await Promise.all(Object.values(qs));
-  for(let i=0;i<keys.length;i++){if(res[i].error&&(keys[i]==='goal_steps'||keys[i]==='todos')){D[keys[i]]=[];continue}
+  for(let i=0;i<keys.length;i++){if(res[i].error&&(keys[i]==='goal_steps'||keys[i]==='todos'||keys[i]==='practices')){D[keys[i]]=[];continue}
     if(res[i].error){toast('Laden fehlgeschlagen: '+res[i].error.message);return}D[keys[i]]=res[i].data}
   for(const g of D.goals){const st=D.goal_steps.filter(x=>x.goal_id===g.id);if(!st.length)continue;
     const avg=Math.round(st.reduce((a,x)=>a+pct(x),0)/st.length);
@@ -421,7 +422,10 @@ const V={
  },
  links(){
   const K={buch:'Bücher',video:'Videos',artikel:'Artikel',sonstiges:'Sonstiges'};
-  let h=sec('Bücher & Videos','newRes');
+  const pr=[...D.practices].sort(pinFirst);
+  let h=sec('Best Practices','newPrac')+(pr.length?pr.map(x=>`<div class="card"><div class="rowx"><h3>${x.pinned?PIN:''}${esc(x.title)}</h3>${x.area?`<span class="pill">${esc(x.area)}</span>`:''}</div>
+   ${x.details?`<div class="meta" style="white-space:pre-line">${esc(x.details)}</div>`:''}<div class="btns"><button type="button" data-act="editPrac" data-id="${esc(x.id)}">Bearbeiten</button></div></div>`).join(''):'<p class="empty">Was hat bei dir funktioniert? Halte es hier fest, zum Beispiel: Handy nach 22 Uhr in die Küche, dann schlafe ich besser.</p>');
+  h+=sec('Bücher & Videos','newRes');
   if(!D.resources.length)return h+'<p class="empty">Sammle hier, was dir hilft oder geholfen hat.</p>';
   for(const k in K){const l=D.resources.filter(r=>r.kind===k).sort(pinFirst);if(!l.length)continue;
    h+=`<h3 style="margin:16px 0 8px;font-size:16px;color:var(--mute)">${K[k]}</h3>`+l.map(r=>{const u=safeUrl(r.url);
@@ -474,6 +478,7 @@ const F={
  project:[{k:'title',l:'Projekt',a:'required'},{k:'description',l:'Worum geht es? Was ist dein Ziel?',t:'area'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  entry:[{k:'level',l:'Wie weit bist du deiner Einschätzung nach?',t:'range',a:'min="1" max="100" step="1"'},{k:'note',l:'Was hat sich getan?',t:'area'}],
  goal:[{k:'title',l:'Ziel',a:'required placeholder="z. B. 90 kg erreichen"'},{k:'why',l:'Warum ist dir das wichtig?',t:'area'},{k:'deadline',l:'Bis wann? (optional)',t:'date'},{k:'progress',l:'Wie nah bist du dran?',t:'range',a:'min="0" max="100" step="1"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
+ prac:[{k:'title',l:'Was funktioniert für dich?',a:'required placeholder="z. B. Sport direkt nach dem Aufstehen"'},{k:'details',l:'Warum, wie genau, wann?',t:'area'},{k:'area',l:'Bereich (optional)',a:'placeholder="z. B. Sport, Schlaf, Arbeit"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  todo:[{k:'title',l:'Aufgabe',a:'required'},{k:'due',l:'Bis wann? (optional)',t:'date'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  sub:[{k:'title',l:'Zwischenziel',a:'required placeholder="z. B. 95 kg bis Ende Februar"'},{k:'due',l:'Bis wann? (optional)',t:'date'}],
  subPct:[{k:'percent',l:'Wie viel davon hast du erreicht? (falls nur teilweise)',t:'range',a:'min="0" max="100" step="5"'}],
@@ -521,6 +526,8 @@ const A={
  subToggle:async id=>{const x=byId('goal_steps',id),v=pct(x)>=100?0:100;if(await save('goal_steps',{percent:v,done:v===100},id)&&v===100)toast('Zwischenziel geschafft. Stark!')},
  goalStep:id=>{const g=byId('goals',id);form(g.title,F.step,g,async r=>{const ok=await save('goals',r,id);if(ok&&r.progress>=100)toast('Ziel erreicht! Stark!');return ok})},
  enablePush:()=>enablePush(),
+ newPrac:()=>form('Neue Best Practice',F.prac,{},r=>save('practices',r)),
+ editPrac:id=>form('Best Practice bearbeiten',F.prac,byId('practices',id),r=>save('practices',r,id),()=>del('practices',id)),
  newRes:()=>form('Neuer Link',F.res,{kind:'buch'},r=>save('resources',r)),
  editRes:id=>form('Link bearbeiten',F.res,byId('resources',id),r=>save('resources',r,id),()=>del('resources',id)),
  toggle:async(id,el)=>{const day=el.dataset.day,ex=D.habit_logs.find(l=>l.habit_id===id&&l.day===day);
