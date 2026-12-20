@@ -24,7 +24,10 @@ const TOPICS = [
   { key: 'ueberzeugen', label: 'Überzeugen', q: '(persuasion[tiab] OR "social influence"[tiab] OR "attitude change"[tiab])' },
   { key: 'koerpersprache', label: 'Körpersprache', q: '("body language"[tiab] OR "nonverbal communication"[tiab] OR "nonverbal behavior"[tiab] OR "nonverbal behaviour"[tiab])' },
   { key: 'umgangsformen', label: 'Umgangsformen', q: '(politeness[tiab] OR etiquette[tiab] OR "first impression"[tiab] OR "first impressions"[tiab] OR "social norms"[tiab])' },
-  { key: 'gesund_altern', label: 'Gesund altern', q: '("healthy aging"[tiab] OR "healthy ageing"[tiab] OR longevity[tiab] OR "biological age"[tiab] OR "biological aging"[tiab]) AND humans[mh]' }
+  { key: 'gesund_altern', label: 'Gesund altern', q: '("healthy aging"[tiab] OR "healthy ageing"[tiab] OR longevity[tiab] OR "biological age"[tiab] OR "biological aging"[tiab]) AND humans[mh]' },
+  { key: 'selbstvertrauen', label: 'Selbstvertrauen', q: '("self-confidence"[tiab] OR "self-efficacy"[tiab] OR "self-esteem"[tiab])' },
+  { key: 'selbstoptimierung', label: 'Selbstoptimierung', q: '("habit formation"[tiab] OR "self-regulation"[tiab] OR "goal setting"[tiab] OR "self-control"[tiab] OR "behavior change"[tiab])' },
+  { key: 'selbstgespraeche', label: 'Selbstgespräche', q: '("self-talk"[tiab] OR "inner speech"[tiab] OR "self-compassion"[tiab] OR "distanced self-talk"[tiab])' }
 ];
 const newStudy = {};
 async function pubmed(path) {
