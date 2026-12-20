@@ -347,9 +347,10 @@ function todoRow(t){
   return `<div class="rowx" style="padding:8px 0;border-bottom:1px solid var(--line);justify-content:flex-start">
   <button type="button" class="chk${t.done?' on':''}" style="border-radius:2px" data-act="todoToggle" data-id="${esc(t.id)}" aria-label="Erledigt">${t.done?'✓':''}</button>
   <div data-act="editTodo" data-id="${esc(t.id)}" style="flex:1;cursor:pointer;${t.done?'text-decoration:line-through;opacity:.55':''}">${t.pinned?PIN:''}${esc(t.title)}
-  ${t.due?`<div class="meta" style="${!t.done&&k<=0?'color:#e0574f':''}">${k<0?'überfällig seit '+fmt(parse(t.due)):k===0?'heute':k===1?'morgen':'bis '+fmt(parse(t.due))}</div>`:''}</div></div>`;
+  <div class="meta">${t.prio&&!t.done?`<span style="color:${PRIO[t.prio][1]}">${PRIO[t.prio][0]}</span>`:''}${t.prio&&!t.done&&t.due?' · ':''}${t.due?`<span style="color:${!t.done&&k<0?'#f0883e':'#f2f0ea'}">${k<0?'überfällig seit '+fmt(parse(t.due)):k===0?'heute fällig':k===1?'bis morgen':'bis '+fmt(parse(t.due))}</span>`:''}</div></div></div>`;
 }
-const todoSort=(a,b)=>pinFirst(a,b)||(a.due||'9999').localeCompare(b.due||'9999')||a.created_at.localeCompare(b.created_at);
+const PRIO={hoch:['Prio hoch','#e0574f',0],mittel:['Prio mittel','#c9c6bd',1],tief:['Prio tief','#8a877f',2]};
+const todoSort=(a,b)=>pinFirst(a,b)||(PRIO[a.prio||'mittel'][2]-PRIO[b.prio||'mittel'][2])||(a.due||'9999').localeCompare(b.due||'9999')||a.created_at.localeCompare(b.created_at);
 function reviewCards(){
   const t=ymd(today()),l=D.goal_steps.filter(x=>x.due&&x.due<t&&pct(x)<100&&!x.reviewed);
   return l.map(x=>{const g=byId('goals',x.goal_id);
@@ -413,7 +414,7 @@ const V={
  },
  todo(){
   const open=D.todos.filter(t=>!t.done).sort(todoSort),done=D.todos.filter(t=>t.done);
-  return `<form id="qAdd" class="card" style="display:flex;gap:10px;align-items:center"><input id="qIn" placeholder="Neue Aufgabe …" autocomplete="off" style="flex:1;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.3);min-height:44px;color:var(--ink);font-family:inherit"><button type="submit" class="p">+</button></form>`
+  return `<div class="card" style="display:flex;gap:10px;align-items:center;cursor:pointer" data-act="newTodo"><span style="flex:1;color:var(--mute);border-bottom:1px solid rgba(255,255,255,.3);padding:10px 0">Neue Aufgabe …</span><button type="button" class="p" data-act="newTodo" aria-label="Neue Aufgabe">+</button></div>`
    +sec(`Offen${open.length?' · '+open.length:''}`)+(open.length?`<div class="card">${open.map(todoRow).join('')}</div>`:'<p class="empty">Alles erledigt. Fall abgeschlossen.</p>')
    +(done.length?`<details class="card"><summary>Erledigt (${done.length})</summary>${done.map(todoRow).join('')}<div class="btns"><button type="button" data-act="clearDone">Erledigte löschen</button></div></details>`:'');
  },
@@ -479,7 +480,7 @@ const F={
  entry:[{k:'level',l:'Wie weit bist du deiner Einschätzung nach?',t:'range',a:'min="1" max="100" step="1"'},{k:'note',l:'Was hat sich getan?',t:'area'}],
  goal:[{k:'title',l:'Ziel',a:'required placeholder="z. B. 90 kg erreichen"'},{k:'why',l:'Warum ist dir das wichtig?',t:'area'},{k:'deadline',l:'Bis wann? (optional)',t:'date'},{k:'progress',l:'Wie nah bist du dran?',t:'range',a:'min="0" max="100" step="1"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  prac:[{k:'title',l:'Was funktioniert für dich?',a:'required placeholder="z. B. Sport direkt nach dem Aufstehen"'},{k:'details',l:'Warum, wie genau, wann?',t:'area'},{k:'area',l:'Bereich (optional)',a:'placeholder="z. B. Sport, Schlaf, Arbeit"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
- todo:[{k:'title',l:'Aufgabe',a:'required'},{k:'due',l:'Bis wann? (optional)',t:'date'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
+ todo:[{k:'title',l:'Aufgabe',a:'required'},{k:'due',l:'Bis wann?',t:'date'},{k:'prio',l:'Priorität',t:'select',o:[['hoch','Hoch'],['mittel','Mittel'],['tief','Tief']]},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  sub:[{k:'title',l:'Zwischenziel',a:'required placeholder="z. B. 95 kg bis Ende Februar"'},{k:'due',l:'Bis wann? (optional)',t:'date'}],
  subPct:[{k:'percent',l:'Wie viel davon hast du erreicht? (falls nur teilweise)',t:'range',a:'min="0" max="100" step="5"'}],
  step:[{k:'progress',l:'Wie nah bist du deinem Ziel?',t:'range',a:'min="0" max="100" step="1"'}],
@@ -516,6 +517,7 @@ const A={
  newGoal:()=>form('Neues Ziel',F.goal,{progress:0},r=>save('goals',r)),
  editGoal:id=>form('Ziel bearbeiten',F.goal,byId('goals',id),r=>save('goals',r,id),()=>del('goals',id)),
  todoToggle:async id=>{const t=byId('todos',id);if(await save('todos',{done:!t.done},id)&&!t.done)toast('Abgehakt.')},
+ newTodo:()=>form('Neue Aufgabe',F.todo,{due:ymd(today()),prio:'mittel'},r=>save('todos',r)),
  editTodo:id=>form('Aufgabe bearbeiten',F.todo,byId('todos',id),r=>save('todos',r,id),()=>del('todos',id)),
  clearDone:async()=>{const ids=D.todos.filter(t=>t.done).map(t=>t.id);const {error}=await sb.from('todos').delete().in('id',ids);if(error)toast('Hat nicht geklappt: '+error.message);await load()},
  newSub:id=>{const f=subFields(id,null);form('Neues Zwischenziel',f,{},r=>subOk(r,f)&&save('goal_steps',{...r,goal_id:id}))},
