@@ -453,6 +453,19 @@ const F={
    {k:'helped',l:'Hat mir schon geholfen',t:'check'},{k:'note',l:'Warum ist es gut?',t:'area'}]
 };
 const byId=(t,id)=>D[t].find(x=>x.id===id);
+function subFields(gid,sid){
+  const g=byId('goals',gid),cur=sid&&byId('goal_steps',sid);
+  const ds=D.goal_steps.filter(x=>x.goal_id===gid&&x.due&&x.id!==sid).map(x=>x.due).sort();
+  let min='',max=g?.deadline||'';
+  if(cur&&cur.due){const b=ds.filter(d=>d<=cur.due),a=ds.filter(d=>d>cur.due);if(b.length)min=b[b.length-1];if(a.length)max=a[0]}
+  else{min=ymd(today());if(ds.length&&ds[ds.length-1]>min)min=ds[ds.length-1]}
+  const hint=min&&ds.includes(min)?'nach dem vorigen Zwischenziel':'';
+  return [F.sub[0],{k:'due',l:`Bis wann? (optional${hint?', '+hint:''}${max?', spätestens '+fmt(parse(max)):''})`,t:'date',a:`${min?`min="${min}"`:''} ${max?`max="${max}"`:''}`,min,max}];
+}
+function subOk(r,f){const d=f[1];if(!r.due)return true;
+  if(d.min&&r.due<d.min){toast('Das Datum darf nicht vor dem '+fmt(parse(d.min))+' liegen.');return false}
+  if(d.max&&r.due>d.max){toast('Das Datum darf nicht nach dem '+fmt(parse(d.max))+' liegen.');return false}
+  return true}
 const A={
  newEvent:()=>form('Neuer Termin',F.event,{kind:'geburtstag',yearly:true},r=>save('events',r)),
  editEvent:id=>form('Termin bearbeiten',F.event,byId('events',id),r=>save('events',r,id),()=>del('events',id)),
@@ -466,8 +479,8 @@ const A={
  newEntry:id=>{const en=D.project_entries.filter(x=>x.project_id===id);form('Wo stehst du jetzt?',F.entry,{level:en.length?en[en.length-1].level:1},r=>save('project_entries',{...r,project_id:id}))},
  newGoal:()=>form('Neues Ziel',F.goal,{progress:0},r=>save('goals',r)),
  editGoal:id=>form('Ziel bearbeiten',F.goal,byId('goals',id),r=>save('goals',r,id),()=>del('goals',id)),
- newSub:id=>form('Neues Zwischenziel',F.sub,{},r=>save('goal_steps',{...r,goal_id:id})),
- editSub:id=>form('Zwischenziel bearbeiten',F.sub,byId('goal_steps',id),r=>save('goal_steps',r,id),()=>del('goal_steps',id)),
+ newSub:id=>{const f=subFields(id,null);form('Neues Zwischenziel',f,{},r=>subOk(r,f)&&save('goal_steps',{...r,goal_id:id}))},
+ editSub:id=>{const x=byId('goal_steps',id),f=subFields(x.goal_id,id);form('Zwischenziel bearbeiten',f,x,r=>subOk(r,f)&&save('goal_steps',r,id),()=>del('goal_steps',id))},
  subToggle:id=>{const x=byId('goal_steps',id);form(x.title,F.subPct,{percent:pct(x)>0?pct(x):100},async r=>{const ok=await save('goal_steps',{percent:r.percent,done:r.percent>=100},id);if(ok)toast(r.percent>=100?'Zwischenziel geschafft. Stark!':'Gespeichert. Jeder Schritt zählt.');return ok})},
  goalStep:id=>{const g=byId('goals',id);form(g.title,F.step,g,async r=>{const ok=await save('goals',r,id);if(ok&&r.progress>=100)toast('Ziel erreicht! Stark!');return ok})},
  enablePush:()=>enablePush(),
