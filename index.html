@@ -485,9 +485,13 @@ const V={
  links(){
   const K={buch:'Bücher',video:'Videos',artikel:'Artikel',sonstiges:'Sonstiges'};
   const pr=[...D.practices].sort(pinFirst);
-  let h=sec('Best Practices','newPrac')+(pr.length?pr.map(x=>`<div class="card"${ds(x.title,x.details,x.area,x.mistake)}><div class="rowx"><h3>${x.pinned?PIN:''}${esc(x.title)}</h3>${x.area?`<span class="pill">${esc(x.area)}</span>`:''}</div>
+  const pcard=x=>`<div class="card"${ds(x.title,x.details,x.area,x.subarea,x.mistake)}><div class="rowx"><h3>${x.pinned?PIN:''}${esc(x.title)}</h3></div>
    ${x.mistake?`<div class="meta" style="white-space:pre-line;margin-top:6px"><span style="color:#f0883e">Vorher falsch:</span> ${esc(x.mistake)}</div>`:''}
-   ${x.details?`<div class="meta" style="white-space:pre-line;margin-top:6px">${x.mistake?'<span style="color:#f2f0ea">Jetzt besser:</span> ':''}${esc(x.details)}</div>`:''}<div class="btns"><button type="button" data-act="editPrac" data-id="${esc(x.id)}">Bearbeiten</button></div></div>`).join(''):'<p class="empty">Was hat bei dir funktioniert? Halte es hier fest, zum Beispiel: Handy nach 22 Uhr in die Küche, dann schlafe ich besser.</p>');
+   ${x.details?`<div class="meta" style="white-space:pre-line;margin-top:6px">${x.mistake?'<span style="color:#f2f0ea">Jetzt besser:</span> ':''}${esc(x.details)}</div>`:''}<div class="btns"><button type="button" data-act="editPrac" data-id="${esc(x.id)}">Bearbeiten</button></div></div>`;
+  const groups=[...new Set(pr.map(x=>x.area||''))].sort((a,b)=>(!a)-(!b)||a.localeCompare(b));
+  let h=sec('Best Practices','newPrac')+(pr.length?groups.map(g=>{const gl=pr.filter(x=>(x.area||'')===g),subs=[...new Set(gl.map(x=>x.subarea||''))].sort((a,b)=>(!a)-(!b)||a.localeCompare(b));
+    return `<details open style="margin-bottom:6px"><summary style="list-style:none;cursor:pointer;margin:14px 0 8px"><span style="font:italic 700 20px 'Playfair Display',Georgia,serif;color:var(--ink)">${esc(g||'Ohne Gruppe')}</span> <span class="meta">(${gl.length})</span></summary>`
+     +subs.map(sb=>(sb?`<div class="meta" style="margin:10px 0 6px 4px;text-decoration:underline;text-underline-offset:3px">${esc(sb)}</div>`:'')+gl.filter(x=>(x.subarea||'')===sb).map(pcard).join('')).join('')+'</details>'}).join(''):'<p class="empty">Was hat bei dir funktioniert? Halte es hier fest, zum Beispiel: Handy nach 22 Uhr in die Küche, dann schlafe ich besser.</p>');
   h+=sec('Bücher & Videos','newRes');
   if(!D.resources.length)return h+'<p class="empty">Sammle hier, was dir hilft oder geholfen hat.</p>';
   for(const k in K){const l=D.resources.filter(r=>r.kind===k).sort(pinFirst);if(!l.length)continue;
@@ -550,7 +554,7 @@ const F={
  project:[{k:'title',l:'Projekt',a:'required'},{k:'description',l:'Worum geht es? Was ist dein Ziel?',t:'area'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  entry:[{k:'level',l:'Wie weit bist du deiner Einschätzung nach?',t:'range',a:'min="1" max="100" step="1"'},{k:'note',l:'Was hat sich getan?',t:'area'}],
  goal:[{k:'title',l:'Ziel',a:'required placeholder="z. B. 90 kg erreichen"'},{k:'why',l:'Warum ist dir das wichtig?',t:'area'},{k:'deadline',l:'Bis wann? (optional)',t:'date'},{k:'progress',l:'Wie nah bist du dran?',t:'range',a:'min="0" max="100" step="1"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
- prac:[{k:'title',l:'Was funktioniert für dich?',a:'required placeholder="z. B. Sport direkt nach dem Aufstehen"'},{k:'mistake',l:'Was hast du vorher falsch gemacht? (optional)',t:'area',a:'placeholder="z. B. Ich wollte abends trainieren und hab es immer verschoben"'},{k:'details',l:'Was funktioniert jetzt besser? Warum, wie genau, wann?',t:'area'},{k:'area',l:'Bereich (optional)',a:'placeholder="z. B. Sport, Schlaf, Arbeit"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
+ prac:[{k:'title',l:'Was funktioniert für dich?',a:'required placeholder="z. B. Sport direkt nach dem Aufstehen"'},{k:'mistake',l:'Was hast du vorher falsch gemacht? (optional)',t:'area',a:'placeholder="z. B. Ich wollte abends trainieren und hab es immer verschoben"'},{k:'details',l:'Was funktioniert jetzt besser? Warum, wie genau, wann?',t:'area'},{k:'area',l:'Gruppe (optional)',a:'list="dlA" placeholder="z. B. Closing, Sport, Schlaf"'},{k:'subarea',l:'Untergruppe (optional)',a:'list="dlS" placeholder="z. B. Einwände, Preisgespräch"'},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  todo:[{k:'title',l:'Aufgabe',a:'required'},{k:'due',l:'Bis wann?',t:'date'},{k:'prio',l:'Priorität',t:'select',o:[['hoch','Hoch'],['mittel','Mittel'],['tief','Tief']]},{k:'pinned',l:'Oben anpinnen',t:'check'}],
  sub:[{k:'title',l:'Zwischenziel',a:'required placeholder="z. B. 95 kg bis Ende Februar"'},{k:'due',l:'Bis wann? (optional)',t:'date'}],
  subPct:[{k:'percent',l:'Wie viel davon hast du erreicht? (falls nur teilweise)',t:'range',a:'min="0" max="100" step="5"'}],
@@ -562,6 +566,8 @@ const PIN='<svg width="14" height="14" viewBox="0 0 24 24" fill="#e0574f" aria-l
 const ds=(...a)=>` data-s="${esc(a.filter(Boolean).join(' ').toLowerCase())}"`;
 const pinFirst=(a,b)=>(!!b.pinned)-(!!a.pinned);
 const byId=(t,id)=>D[t].find(x=>x.id===id);
+function pracLists(){const u=k=>[...new Set(D.practices.map(x=>x[k]).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
+  $('#fB').insertAdjacentHTML('beforeend',`<datalist id="dlA">${u('area')}</datalist><datalist id="dlS">${u('subarea')}</datalist>`)}
 function subFields(gid,sid){
   const g=byId('goals',gid),cur=sid&&byId('goal_steps',sid);
   const ds=D.goal_steps.filter(x=>x.goal_id===gid&&x.due&&x.id!==sid).map(x=>x.due).sort();
@@ -600,8 +606,8 @@ const A={
  subToggle:async id=>{const x=byId('goal_steps',id),v=pct(x)>=100?0:100;if(await save('goal_steps',{percent:v,done:v===100},id)&&v===100)toast('Zwischenziel geschafft. Stark!')},
  goalStep:id=>{const g=byId('goals',id);form(g.title,F.step,g,async r=>{const ok=await save('goals',r,id);if(ok&&r.progress>=100)toast('Ziel erreicht! Stark!');return ok})},
  enablePush:()=>enablePush(),
- newPrac:()=>form('Neue Best Practice',F.prac,{},r=>save('practices',r)),
- editPrac:id=>form('Best Practice bearbeiten',F.prac,byId('practices',id),r=>save('practices',r,id),()=>del('practices',id)),
+ newPrac:()=>{form('Neue Best Practice',F.prac,{},r=>save('practices',r));pracLists()},
+ editPrac:id=>{form('Best Practice bearbeiten',F.prac,byId('practices',id),r=>save('practices',r,id),()=>del('practices',id));pracLists()},
  newRes:()=>form('Neuer Link',F.res,{kind:'buch'},r=>save('resources',r)),
  editRes:id=>form('Link bearbeiten',F.res,byId('resources',id),r=>save('resources',r,id),()=>del('resources',id)),
  toggle:async(id,el)=>{const day=el.dataset.day,ex=D.habit_logs.find(l=>l.habit_id===id&&l.day===day);
