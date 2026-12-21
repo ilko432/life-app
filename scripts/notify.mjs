@@ -8,7 +8,8 @@ webpush.setVapidDetails('https://ilko432.github.io/life-app/', process.env.VAPID
 const TZ = 'Europe/Zurich', DIGEST_HOUR = 9, TEST = process.env.TEST === 'true';
 const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hour12: false })
   .formatToParts(new Date()).map(x => [x.type, x.value]));
-const today = `${p.year}-${p.month}-${p.day}`, hour = Number(p.hour) % 24;
+const pm = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, minute: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+const today = `${p.year}-${p.month}-${p.day}`, hour = Number(p.hour) % 24, nowMin = hour * 60 + Number(pm.minute);
 const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const tomorrow = addDays(today, 1), in7 = addDays(today, 7);
 const on = (e, day) => e.yearly ? e.on_date.slice(5) === day.slice(5) : e.on_date === day;
@@ -18,6 +19,24 @@ const get = async t => { const { data, error } = await sb.from(t).select('*'); i
 const [subs, events, goals] = await Promise.all([get('push_subscriptions'), get('events'), get('goals')]);
 const steps = await get('goal_steps').catch(() => []);
 const todos = await get('todos').catch(() => []);
+
+// GitHub startet geplante Läufe oft verspätet. Darum: Morgen-Zusammenfassung beim ersten Lauf ab 9 Uhr,
+// und jede Mitteilung höchstens einmal (gemerkt in notify_log).
+let logOk = true;
+async function claim(uid, kind) {
+  if (!logOk) return null;
+  const { error } = await sb.from('notify_log').insert({ user_id: uid, day: today, kind });
+  if (!error) return true;
+  if (error.code === '23505') return false;
+  console.error('notify_log nicht verfügbar:', error.message); logOk = false; return null;
+}
+const { data: ul } = await sb.auth.admin.listUsers();
+const userIds = ul.users.map(u => u.id);
+const digest = new Set();
+if (hour >= DIGEST_HOUR) for (const uid of userIds) {
+  const r = await claim(uid, 'digest');
+  if (r === true || (r === null && hour === DIGEST_HOUR)) digest.add(uid);
+}
 
 // ---- Studie des Tages (PubMed, ohne Konto) ----
 const TOPICS = [
@@ -35,13 +54,12 @@ async function pubmed(path) {
   if (!r.ok) throw new Error('PubMed ' + r.status);
   return r.json();
 }
-async function studyOfTheDay() {
+async function studyOfTheDay(forUsers) {
   const dayNo = Math.floor(Date.parse(today + 'T00:00:00Z') / 864e5);
   const topic = TOPICS[dayNo % TOPICS.length];
   const ids = (await pubmed(`esearch.fcgi?db=pubmed&retmode=json&retmax=40&sort=relevance&datetype=pdat&reldate=120&term=${encodeURIComponent(topic.q + ' AND hasabstract')}`)).esearchresult.idlist;
   if (!ids.length) return;
-  const { data: users } = await sb.auth.admin.listUsers();
-  for (const u of users.users) {
+  for (const u of forUsers.map(id => ({ id }))) {
     const { data: have } = await sb.from('studies').select('pmid').eq('user_id', u.id).in('pmid', ids);
     const known = new Set((have || []).map(x => x.pmid));
     const pick = ids.find(id => !known.has(id));
@@ -53,14 +71,14 @@ async function studyOfTheDay() {
     newStudy[u.id] = row;
   }
 }
-if (hour === DIGEST_HOUR || TEST) { try { await studyOfTheDay(); } catch (e) { console.error('Studie des Tages:', e.message); } }
+{ const su = TEST ? userIds : [...digest]; if (su.length) try { await studyOfTheDay(su); } catch (e) { console.error('Studie des Tages:', e.message); } }
 
-function messagesFor(uid) {
+async function messagesFor(uid) {
   const m = [];
   if (TEST) m.push({ title: 'Life-App', body: 'Test: Mitteilungen funktionieren!', tag: 'test' });
   const ev = events.filter(e => e.user_id === uid), gl = goals.filter(g => g.user_id === uid && g.progress < 100);
   if (newStudy[uid]) m.push({ title: 'Studie des Tages · ' + newStudy[uid].topic, body: newStudy[uid].title, tag: 'study' + today });
-  if (hour === DIGEST_HOUR) {
+  if (digest.has(uid)) {
     for (const e of ev.filter(e => on(e, today)))
       m.push(e.kind === 'geburtstag'
         ? { title: '🎂 Heute', body: `${e.title} hat Geburtstag${age(e)}`, tag: 'b' + e.id }
@@ -76,14 +94,21 @@ function messagesFor(uid) {
       m.push({ title: 'Zwischenziel', body: `${x.due === today ? 'Heute fällig' : 'In 3 Tagen fällig'}: ${x.title}${g ? ' (' + g.title + ')' : ''}`, tag: 's' + x.id });
     }
   }
-  for (const e of ev.filter(e => e.at_time && on(e, today) && Number(e.at_time.slice(0, 2)) === hour + 1))
-    m.push({ title: 'In einer Stunde', body: `${e.title} um ${e.at_time.slice(0, 5)} Uhr`, tag: 'h' + e.id });
+  for (const e of ev.filter(e => e.at_time && on(e, today))) {
+    const start = Number(e.at_time.slice(0, 2)) * 60 + Number(e.at_time.slice(3, 5)), left = start - nowMin;
+    if (left < 0 || left > 90) continue;
+    const r = await claim(uid, 'h' + e.id);
+    if (r === true || (r === null && Number(e.at_time.slice(0, 2)) === hour + 1))
+      m.push({ title: left <= 60 ? 'Gleich' : 'In Kürze', body: `${e.title} um ${e.at_time.slice(0, 5)} Uhr`, tag: 'h' + e.id });
+  }
   return m;
 }
 
 let sent = 0;
+const msgs = {};
+for (const uid of new Set(subs.map(s => s.user_id))) msgs[uid] = await messagesFor(uid);
 for (const s of subs) {
-  for (const msg of messagesFor(s.user_id)) {
+  for (const msg of msgs[s.user_id]) {
     try { await webpush.sendNotification(s.sub, JSON.stringify(msg)); sent++; }
     catch (err) {
       if (err.statusCode === 404 || err.statusCode === 410) { await sb.from('push_subscriptions').delete().eq('id', s.id); break; }
